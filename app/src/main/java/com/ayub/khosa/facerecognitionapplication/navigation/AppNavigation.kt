@@ -1,0 +1,40 @@
+package com.ayub.khosa.facerecognitionapplication.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.ayub.khosa.facerecognitionapplication.presentation.recognation.RecognationScreen
+import com.ayub.khosa.facerecognitionapplication.presentation.splash.SplashScreen
+import com.ayub.khosa.facerecognitionapplication.presentation.training.TrainingScreen
+
+
+@Composable
+fun AppNavigation(modifier: Modifier) {
+
+    val navHostController = rememberNavController()
+    CompositionLocalProvider(
+        LocalNavigator provides navHostController
+    ) {
+
+        NavHost(navController = navHostController, startDestination = AppRoutes.Splash.fullRoute) {
+
+
+            composable(AppRoutes.Splash.fullRoute) {
+                SplashScreen(modifier , navHostController)
+            }
+            composable(AppRoutes.Traning.fullRoute) {
+                TrainingScreen(modifier,navHostController)
+            }
+            composable(AppRoutes.Recognation.fullRoute) {
+                RecognationScreen(modifier,navHostController )
+            }
+
+
+        }
+    }
+
+
+}
