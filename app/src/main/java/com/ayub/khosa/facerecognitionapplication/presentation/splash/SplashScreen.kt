@@ -28,8 +28,13 @@ fun SplashScreen(
 
 
     LaunchedEffect(key1 = true) {
-        delay(2000)
-         navController.navigate(AppRoutes.Traning.fullRoute)
+        delay(200)
+         navController.navigate(AppRoutes.Selection.fullRoute)  {
+            popUpTo(AppRoutes.Splash.fullRoute) {
+                inclusive = true
+            }
+            launchSingleTop = true
+        }
     }
 
     Box(

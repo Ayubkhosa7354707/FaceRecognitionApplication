@@ -5,12 +5,12 @@ import android.graphics.Matrix
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
+import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.SCALE
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.visualize
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
 import org.opencv.android.Utils
-import org.opencv.core.Core
-import org.opencv.core.CvType
 import org.opencv.core.Mat
+import org.opencv.core.Rect
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import org.opencv.objdetect.FaceDetectorYN
@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
 
 class MyImageAnalyzer(
     private val faceDetector: FaceDetectorYN?,
-    private val onFinalBitmapReady: (Bitmap) -> Unit
+    private val onFinalBitmapReady: (bitmap:Bitmap ,save : Boolean) -> Unit
 ) : ImageAnalysis.Analyzer {
 
 
@@ -49,11 +49,42 @@ class MyImageAnalyzer(
             // 6. detect faces, the result will be in "faces" variable
             faceDetector?.detect(bgrScaled, faces)
 
-            PrintLogs.printInfo("faces -> "+faces.rows()+" x "+faces.cols())
 
-
+            bgrScaled.release()
+            bgr.release()
+            PrintLogs.printInfo("faces -> " + faces.rows() + " x " + faces.cols())
 
             visualize(rgba, faces)
+
+            if (faces.rows() == 1) {
+                val faceData = FloatArray(faces.cols() * faces.channels())
+                for (i in 0 until faces.rows()) {
+                    faces[i, 0, faceData]
+                    PrintLogs.printInfo(
+                        "Detected face (" + faceData[0] + ", " + faceData[1] + ", " +
+                                faceData[2] + ", " + faceData[3] + ") -- " + faceData.size
+                    )
+
+                    val rect = Rect(
+                        (SCALE * faceData[0]).roundToInt(),
+                        (SCALE * faceData[1]).roundToInt(),
+                        (SCALE * faceData[2]).roundToInt(),
+                        (SCALE * faceData[3]).roundToInt()
+                    )
+                    var one_face = Mat()
+                    one_face = OpenCvUtils.cropMat(rgba, rect.x, rect.y, rect.width, rect.height)
+                    val outputBitmap = Bitmap.createBitmap(
+                        one_face.cols(),
+                        one_face.rows(),
+                        Bitmap.Config.ARGB_8888
+                    )
+                    Utils.matToBitmap(one_face, outputBitmap)
+                    one_face.release()
+                    rgba.release()
+                    faces.release()
+                    onFinalBitmapReady(outputBitmap,true)
+                }
+            }
 
 
             val outputBitmap = Bitmap.createBitmap(
@@ -63,7 +94,9 @@ class MyImageAnalyzer(
             )
             Utils.matToBitmap(rgba, outputBitmap)
 
-            onFinalBitmapReady(outputBitmap)
+            rgba.release()
+            faces.release()
+            onFinalBitmapReady(outputBitmap,false)
 
         } finally {
             // Always close the ImageProxy so CameraX can deliver the next frame
@@ -119,7 +152,7 @@ class MyImageAnalyzer(
         // 6. detect faces, the result will be in "faces" variable
         faceDetector?.detect(bgrScaled, faces)
 
-        PrintLogs.printInfo("faces -> "+faces.rows()+" x "+faces.cols())
+        PrintLogs.printInfo("faces -> " + faces.rows() + " x " + faces.cols())
 
 
 

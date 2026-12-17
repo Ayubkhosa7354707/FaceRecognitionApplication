@@ -12,13 +12,15 @@ sealed class AppRoutes(
         val fullRoute = screen_route
     }
 
-
-
     object Traning : AppRoutes("/traning", "") {
         val fullRoute = screen_route + arguments
     }
 
     object Splash : AppRoutes("/splash", "") {
+        val fullRoute = screen_route + arguments
+    }
+
+    object Selection : AppRoutes("/selection", "") {
         val fullRoute = screen_route + arguments
     }
 

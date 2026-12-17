@@ -1,5 +1,6 @@
 package com.ayub.khosa.facerecognitionapplication.presentation.training
 
+import android.graphics.Bitmap
 import android.util.Size
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -29,7 +31,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,11 +46,17 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.LifecycleOwner
 import androidx.navigation.NavHostController
-import com.ayub.khosa.facerecognitionapplication.navigation.AppRoutes
 import com.ayub.khosa.facerecognitionapplication.presentation.training.analyser.MyImageAnalyzer
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
 import java.util.concurrent.ExecutorService
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.ayub.khosa.facerecognitionapplication.navigation.AppRoutes
 
 @Composable
 fun TrainingScreen(
@@ -65,8 +72,19 @@ fun TrainingScreen(
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     val localContext = LocalContext.current
     val faceDetector = OpenCvUtils.initFaceDetector(localContext)
-    var nextscreen by rememberSaveable { mutableStateOf(false) }
 
+    var cropedimageBmp: Bitmap? by remember { mutableStateOf<Bitmap?>(null) }
+    val usernameState = rememberTextFieldState()
+    var showDialog by remember { mutableStateOf(false) }
+//    var readytosave by remember { mutableStateOf(false) }
+
+
+//    var nextscreen by rememberSaveable { mutableStateOf(false) }
+fun unbindCameraProvider() {
+    cameraProvider?.let { provider ->
+        provider.unbindAll()
+    }
+}
     fun rebindCameraProvider() {
 
         val resolutionSelector = ResolutionSelector.Builder().setAspectRatioStrategy(
@@ -90,8 +108,12 @@ fun TrainingScreen(
 
                 analysis.setAnalyzer(
                     cameraExecutor,
-                    MyImageAnalyzer(faceDetector) { bitmap ->
+                    MyImageAnalyzer(faceDetector) { bitmap, save ->
                         viewModel.setBitmap(bitmap)
+                        if(save){
+                            cropedimageBmp=bitmap
+                        }else{
+                        }
                     }
                 )
 
@@ -128,6 +150,10 @@ fun TrainingScreen(
     LaunchedEffect(Unit) {
         cameraProvider = ProcessCameraProvider.awaitInstance(localContext)
         rebindCameraProvider()
+    }
+
+    LaunchedEffect(!showDialog) {
+        unbindCameraProvider()
     }
 
     LaunchedEffect(lensFacing) {
@@ -197,11 +223,13 @@ fun TrainingScreen(
                     }
 
 
-                    if (nextscreen) {
+                    if(cropedimageBmp!=null){
                         OutlinedButton(
                             shape = RectangleShape,
                             onClick = {
-                                navController.navigate(AppRoutes.Traning.fullRoute)
+                              //  navController.navigate(AppRoutes.Traning.fullRoute)
+                                showDialog = true
+
                             },
                             modifier = Modifier.width(200.dp),
                         ) {
@@ -218,6 +246,79 @@ fun TrainingScreen(
                     }
 
 
+                }
+            }
+        }
+
+
+        if(showDialog){
+
+
+            Dialog(
+                onDismissRequest = { showDialog = false },
+                properties = DialogProperties(
+                    dismissOnBackPress = true,
+                    dismissOnClickOutside = true,
+                    usePlatformDefaultWidth = false // Allows custom width below
+                )
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth(0.9f)
+                        .wrapContentHeight(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 6.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Save Image",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        cropedimageBmp?.let {
+                            Image(
+                                bitmap = cropedimageBmp!!.asImageBitmap(), "bitmap ", modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(200.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            state = usernameState,
+                            label = { Text("Username") },
+                            placeholder = { Text("Enter your username") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(onClick = { showDialog = false }) {
+                                Text("Cancel")
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Button(onClick = {
+                                showDialog = false
+                                PrintLogs.printInfo("username -> ${usernameState.text}")
+                                PrintLogs.printInfo("bitmap ->  "+cropedimageBmp?.width+" "+cropedimageBmp?.height)
+
+                                navController.navigate(AppRoutes.Recognation.fullRoute) {
+                                    popUpTo(AppRoutes.Traning.fullRoute) {
+                                        inclusive = true
+                                    }
+                                     launchSingleTop = true
+                                }
+
+                            }) {
+                                Text("Confirm")
+                            }
+                        }
+                    }
                 }
             }
         }

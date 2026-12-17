@@ -38,9 +38,17 @@ object OpenCvUtils {
             faces[i, 0, faceData]
 
             PrintLogs.printInfo( "Detected face (" + faceData[0] + ", " + faceData[1] + ", " +
-                    faceData[2] + ", " + faceData[3] + ")")
+                    faceData[2] + ", " + faceData[3]+ ") -- " + faceData.size)
 
             // Draw bounding box
+
+           val rect = Rect(
+                (SCALE * faceData[0]).roundToInt(),
+                (SCALE * faceData[1]).roundToInt(),
+                (SCALE * faceData[2]).roundToInt(),
+                (SCALE * faceData[3]).roundToInt()
+            )
+
             Imgproc.rectangle(
                 rgba,
                 Rect(
@@ -137,6 +145,29 @@ object OpenCvUtils {
             PrintLogs.printInfo( "FaceDetectorYN initialized successfully!")
         }
         return faceDetector
+    }
+
+
+    fun cropMat(sourceMat: Mat, x: Int, y: Int, width: Int, height: Int): Mat {
+        // 1. Clamp coordinates to prevent out-of-bounds crashes
+        val safeX = x.coerceIn(0, sourceMat.cols() - 1)
+        val safeY = y.coerceIn(0, sourceMat.rows() - 1)
+        val safeWidth = width.coerceAtMost(sourceMat.cols() - safeX)
+        val safeHeight = height.coerceAtMost(sourceMat.rows() - safeY)
+
+        // 2. Define the crop area
+        val roi = Rect(safeX, safeY, safeWidth, safeHeight)
+
+        // 3. Create the cropped view (shares memory with sourceMat)
+        val croppedView = Mat(sourceMat, roi)
+
+        // 4. Clone it if you need an independent copy
+        val independentCrop = croppedView.clone()
+
+        // Release the temporary header
+        croppedView.release()
+
+        return independentCrop
     }
 
 

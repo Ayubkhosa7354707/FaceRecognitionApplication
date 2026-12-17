@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.ayub.khosa.facerecognitionapplication.presentation.recognation.RecognationScreen
+import com.ayub.khosa.facerecognitionapplication.presentation.selection.SelectionScreen
 import com.ayub.khosa.facerecognitionapplication.presentation.splash.SplashScreen
 import com.ayub.khosa.facerecognitionapplication.presentation.training.TrainingScreen
 import java.util.concurrent.ExecutorService
@@ -25,6 +26,9 @@ fun AppNavigation(modifier: Modifier, cameraExecutor: ExecutorService) {
 
             composable(AppRoutes.Splash.fullRoute) {
                 SplashScreen(modifier , navHostController )
+            }
+            composable(AppRoutes.Selection.fullRoute) {
+                SelectionScreen(modifier , navHostController )
             }
             composable(AppRoutes.Traning.fullRoute) {
                 TrainingScreen(modifier,navHostController , cameraExecutor)
