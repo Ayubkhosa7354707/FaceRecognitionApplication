@@ -9,10 +9,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavHostController
+import java.util.concurrent.ExecutorService
 
 
 @Composable
-fun RecognationScreen(modifier: Modifier, navHostController: NavHostController) {
+fun RecognationScreen(
+    modifier: Modifier,
+    navHostController: NavHostController,
+    cameraExecutor: ExecutorService
+) {
 
     Box(
         modifier = Modifier.fillMaxSize(),

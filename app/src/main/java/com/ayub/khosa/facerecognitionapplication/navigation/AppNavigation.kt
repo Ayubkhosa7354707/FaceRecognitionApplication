@@ -9,10 +9,11 @@ import androidx.navigation.compose.rememberNavController
 import com.ayub.khosa.facerecognitionapplication.presentation.recognation.RecognationScreen
 import com.ayub.khosa.facerecognitionapplication.presentation.splash.SplashScreen
 import com.ayub.khosa.facerecognitionapplication.presentation.training.TrainingScreen
+import java.util.concurrent.ExecutorService
 
 
 @Composable
-fun AppNavigation(modifier: Modifier) {
+fun AppNavigation(modifier: Modifier, cameraExecutor: ExecutorService) {
 
     val navHostController = rememberNavController()
     CompositionLocalProvider(
@@ -23,13 +24,13 @@ fun AppNavigation(modifier: Modifier) {
 
 
             composable(AppRoutes.Splash.fullRoute) {
-                SplashScreen(modifier , navHostController)
+                SplashScreen(modifier , navHostController )
             }
             composable(AppRoutes.Traning.fullRoute) {
-                TrainingScreen(modifier,navHostController)
+                TrainingScreen(modifier,navHostController , cameraExecutor)
             }
             composable(AppRoutes.Recognation.fullRoute) {
-                RecognationScreen(modifier,navHostController )
+                RecognationScreen(modifier,navHostController ,cameraExecutor)
             }
 
 

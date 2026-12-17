@@ -16,19 +16,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavHostController
 import com.ayub.khosa.facerecognitionapplication.navigation.AppRoutes
 import kotlinx.coroutines.delay
+import java.util.concurrent.ExecutorService
 
 
 @Composable
-fun SplashScreen(modifier: Modifier, navController: NavHostController) {
+fun SplashScreen(
+    modifier: Modifier,
+    navController: NavHostController,
+) {
 
 
 
     LaunchedEffect(key1 = true) {
         delay(2000)
-
-
-
-
          navController.navigate(AppRoutes.Traning.fullRoute)
     }
 
