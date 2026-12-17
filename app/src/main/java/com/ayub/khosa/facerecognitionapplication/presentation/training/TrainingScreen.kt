@@ -18,11 +18,17 @@ fun TrainingScreen(modifier: Modifier, navHostController: NavHostController) {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = "Training Screen", style = MaterialTheme.typography.headlineLarge.copy(
-                fontWeight = FontWeight.W600
-            )
-        )
+
+
+
+
+
+
+
+
+
+
+
     }
 
 }
