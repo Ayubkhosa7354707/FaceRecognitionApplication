@@ -244,8 +244,6 @@ fun unbindCameraProvider() {
                             )
                         }
                     }
-
-
                 }
             }
         }
@@ -303,9 +301,10 @@ fun unbindCameraProvider() {
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Button(onClick = {
-                                showDialog = false
+
                                 PrintLogs.printInfo("username -> ${usernameState.text}")
                                 PrintLogs.printInfo("bitmap ->  "+cropedimageBmp?.width+" "+cropedimageBmp?.height)
+                                viewModel.saveImage(cropedimageBmp!!, usernameState.text)
 
                                 navController.navigate(AppRoutes.Recognation.fullRoute) {
                                     popUpTo(AppRoutes.Traning.fullRoute) {
