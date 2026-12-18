@@ -6,6 +6,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.SCALE
+import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.toRotatedBitmap
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.visualize
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
 import org.opencv.android.Utils
@@ -106,66 +107,10 @@ class MyImageAnalyzer(
     }
 
 
-    fun ImageProxy.toRotatedBitmap(): Bitmap {
-        // 1. Convert ImageProxy to Bitmap (supports YUV_420_888 and RGBA_8888)
-        val bitmap = this.toBitmap()
-
-        // 2. Rotate the Bitmap to match display orientation
-        val rotationDegrees = this.imageInfo.rotationDegrees
-        if (rotationDegrees == 0) return bitmap
-
-        val matrix = Matrix().apply {
-            postRotate(rotationDegrees.toFloat())
-        }
-        return Bitmap.createBitmap(
-            bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true
-        )
-    }
-
-
-    fun faceDetetionMethod(
-        blurredMat: Mat,
-        faceDetector: FaceDetectorYN?,
-    ): Mat {
-
-
-        val rgba = Mat()
-        blurredMat.copyTo(rgba)
-        val bgr = Mat()
-        val bgrScaled = Mat()
-        val faces = Mat()
-
-
-        val tempSize = Size(
-            (rgba.cols() / OpenCvUtils.SCALE).roundToInt().toDouble(),
-            (rgba.rows() / OpenCvUtils.SCALE).roundToInt().toDouble()
-        )
-        faceDetector?.inputSize = tempSize
-        // 4. faceDetector need's images in BGR
-        Imgproc.cvtColor(rgba, bgr, Imgproc.COLOR_RGBA2BGR)
-        // 5. downscale the BRG image
-        Imgproc.resize(
-            bgr, bgrScaled, org.opencv.core.Size(
-                tempSize.width, tempSize.height
-            )
-        )
-        // 6. detect faces, the result will be in "faces" variable
-        faceDetector?.detect(bgrScaled, faces)
-
-        PrintLogs.printInfo("faces -> " + faces.rows() + " x " + faces.cols())
 
 
 
-        visualize(rgba, faces)
 
-
-        val outputmat = Mat()
-//        rotateMat(rgba, outputmat, 270)
-        rgba.release()
-        return outputmat
-
-
-    }
 
 
 }

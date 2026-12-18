@@ -57,6 +57,7 @@ import androidx.compose.material3.*
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ayub.khosa.facerecognitionapplication.navigation.AppRoutes
+import com.ayub.khosa.facerecognitionapplication.utils.showToast
 
 @Composable
 fun TrainingScreen(
@@ -71,20 +72,18 @@ fun TrainingScreen(
     val uiState by viewModel.uiState.collectAsState()
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     val localContext = LocalContext.current
-    val faceDetector = OpenCvUtils.initFaceDetector(localContext)
+    val faceDetector = remember { OpenCvUtils.initFaceDetector(localContext) }
 
     var cropedimageBmp: Bitmap? by remember { mutableStateOf<Bitmap?>(null) }
     val usernameState = rememberTextFieldState()
     var showDialog by remember { mutableStateOf(false) }
-//    var readytosave by remember { mutableStateOf(false) }
 
-
-//    var nextscreen by rememberSaveable { mutableStateOf(false) }
-fun unbindCameraProvider() {
-    cameraProvider?.let { provider ->
-        provider.unbindAll()
+    fun unbindCameraProvider() {
+        cameraProvider?.let { provider ->
+            provider.unbindAll()
+        }
     }
-}
+
     fun rebindCameraProvider() {
 
         val resolutionSelector = ResolutionSelector.Builder().setAspectRatioStrategy(
@@ -92,7 +91,7 @@ fun unbindCameraProvider() {
         ).setResolutionStrategy(
             ResolutionStrategy(
 //                android.util.Size(1920, 1080), // Target resolution
-                Size(1920, 1080), // Target resolution
+                Size(1280, 720), // Target resolution
                 ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
             )
         ).build()
@@ -105,14 +104,13 @@ fun unbindCameraProvider() {
             .also { analysis ->
 
 
-
                 analysis.setAnalyzer(
                     cameraExecutor,
                     MyImageAnalyzer(faceDetector) { bitmap, save ->
                         viewModel.setBitmap(bitmap)
-                        if(save){
-                            cropedimageBmp=bitmap
-                        }else{
+                        if (save) {
+                            cropedimageBmp = bitmap
+                        } else {
                         }
                     }
                 )
@@ -223,11 +221,11 @@ fun unbindCameraProvider() {
                     }
 
 
-                    if(cropedimageBmp!=null){
+                    if (cropedimageBmp != null) {
                         OutlinedButton(
                             shape = RectangleShape,
                             onClick = {
-                              //  navController.navigate(AppRoutes.Traning.fullRoute)
+                                //  navController.navigate(AppRoutes.Traning.fullRoute)
                                 showDialog = true
 
                             },
@@ -249,7 +247,7 @@ fun unbindCameraProvider() {
         }
 
 
-        if(showDialog){
+        if (showDialog) {
 
 
             Dialog(
@@ -279,7 +277,9 @@ fun unbindCameraProvider() {
                         Spacer(modifier = Modifier.height(12.dp))
                         cropedimageBmp?.let {
                             Image(
-                                bitmap = cropedimageBmp!!.asImageBitmap(), "bitmap ", modifier = Modifier
+                                bitmap = cropedimageBmp!!.asImageBitmap(),
+                                "bitmap ",
+                                modifier = Modifier
                                     .fillMaxWidth()
                                     .height(200.dp)
                             )
@@ -303,15 +303,31 @@ fun unbindCameraProvider() {
                             Button(onClick = {
 
                                 PrintLogs.printInfo("username -> ${usernameState.text}")
-                                PrintLogs.printInfo("bitmap ->  "+cropedimageBmp?.width+" "+cropedimageBmp?.height)
+                                PrintLogs.printInfo("bitmap ->  " + cropedimageBmp?.width + " " + cropedimageBmp?.height)
                                 viewModel.saveImage(cropedimageBmp!!, usernameState.text)
 
-                                navController.navigate(AppRoutes.Recognation.fullRoute) {
-                                    popUpTo(AppRoutes.Traning.fullRoute) {
-                                        inclusive = true
-                                    }
-                                     launchSingleTop = true
+                                if (uiState.filepath.isNotEmpty()) {
+                                    PrintLogs.printInfo("filepath -> " + uiState.filepath)
                                 }
+                                if (uiState.fileName.isNotEmpty()) {
+                                    PrintLogs.printInfo("fileName -> " + uiState.fileName)
+                                }
+                                if (uiState.filepath.isNotEmpty() && uiState.fileName.isNotEmpty()) {
+
+
+                                    showToast(
+                                        localContext,
+                                        "Name -> " + uiState.fileName + " file -> " + uiState.filepath
+                                    )
+
+                                    navController.navigate(AppRoutes.Recognation.fullRoute) {
+                                        popUpTo(AppRoutes.Traning.fullRoute) {
+                                            inclusive = true
+                                        }
+                                        launchSingleTop = true
+                                    }
+                                }
+
 
                             }) {
                                 Text("Confirm")
@@ -321,6 +337,7 @@ fun unbindCameraProvider() {
                 }
             }
         }
+
 
     }
 

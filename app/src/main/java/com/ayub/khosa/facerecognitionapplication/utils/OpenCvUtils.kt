@@ -1,13 +1,13 @@
 package com.ayub.khosa.facerecognitionapplication.utils
 
 
-
-
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import androidx.camera.core.ImageProxy
 import com.ayub.khosa.facerecognitionapplication.R
-import org.opencv.core.Core
-import org.opencv.core.CvType
+import org.opencv.android.Utils
 import kotlin.math.roundToInt
 import org.opencv.core.Mat
 import org.opencv.core.MatOfByte
@@ -17,6 +17,9 @@ import org.opencv.core.Scalar
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import org.opencv.objdetect.FaceDetectorYN
+import org.opencv.objdetect.FaceRecognizerSF
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 
@@ -37,12 +40,14 @@ object OpenCvUtils {
         for (i in 0 until faces.rows()) {
             faces[i, 0, faceData]
 
-            PrintLogs.printInfo( "Detected face (" + faceData[0] + ", " + faceData[1] + ", " +
-                    faceData[2] + ", " + faceData[3]+ ") -- " + faceData.size)
+            PrintLogs.printInfo(
+                "Detected face (" + faceData[0] + ", " + faceData[1] + ", " +
+                        faceData[2] + ", " + faceData[3] + ") -- " + faceData.size
+            )
 
             // Draw bounding box
 
-           val rect = Rect(
+            val rect = Rect(
                 (SCALE * faceData[0]).roundToInt(),
                 (SCALE * faceData[1]).roundToInt(),
                 (SCALE * faceData[2]).roundToInt(),
@@ -112,6 +117,42 @@ object OpenCvUtils {
             )
         }
     }
+
+    fun initRecognizerSF(context: Context): FaceRecognizerSF? {
+
+        var filepath: String = ""
+        try {
+            // load cascade file from application resources
+            // Get the latest version here: (don't pick "file_name"+int8.onnx)
+            // https://github.com/opencv/opencv_zoo/blob/main/models
+            val inputStream: InputStream =
+                context.resources.openRawResource(R.raw.face_recognition_sface_2021dec)
+
+            val file = File(context.filesDir, "face_recognition_sface_2021dec.onnx")
+            FileOutputStream(file).use { output ->
+                inputStream.copyTo(output)
+            }
+            filepath = file.absolutePath
+            inputStream.close()
+        } catch (e: IOException) {
+            e.printStackTrace()
+            PrintLogs.printE("Failed to ONNX model from resources! Exception thrown: $e")
+            return null
+        }
+
+        // we can update the size later when we know it
+        val recognizer: FaceRecognizerSF = FaceRecognizerSF.create("" + filepath, "")
+
+        if (recognizer == null) {
+            PrintLogs.printE("Failed to create FaceDetectorYN!")
+            return null
+        } else {
+            PrintLogs.printInfo("FaceDetectorYN initialized successfully!")
+        }
+        return recognizer
+
+    }
+
     fun initFaceDetector(context: Context): FaceDetectorYN? {
         val buffer: ByteArray
         try {
@@ -126,7 +167,7 @@ object OpenCvUtils {
             inputStream.close()
         } catch (e: IOException) {
             e.printStackTrace()
-            PrintLogs.printE( "Failed to ONNX model from resources! Exception thrown: $e")
+            PrintLogs.printE("Failed to ONNX model from resources! Exception thrown: $e")
             return null
         }
 
@@ -139,10 +180,10 @@ object OpenCvUtils {
             FaceDetectorYN.create("onnx", modelBuffer, configBuffer, Size(320.0, 320.0))
 
         if (faceDetector == null) {
-            PrintLogs.printE( "Failed to create FaceDetectorYN!")
+            PrintLogs.printE("Failed to create FaceDetectorYN!")
             return null
         } else {
-            PrintLogs.printInfo( "FaceDetectorYN initialized successfully!")
+            PrintLogs.printInfo("FaceDetectorYN initialized successfully!")
         }
         return faceDetector
     }
@@ -168,6 +209,86 @@ object OpenCvUtils {
         croppedView.release()
 
         return independentCrop
+    }
+
+
+    fun extractFaceFeature(
+        bgrFrame: Mat,
+        detector: FaceDetectorYN,
+        recognizer: FaceRecognizerSF
+    ): Mat? {
+        detector.inputSize = bgrFrame.size()
+        val faces = Mat()
+        detector.detect(bgrFrame, faces)
+
+        if (faces.rows() <= 0) return null
+
+        // Align and crop the first detected face
+        val alignedFace = Mat()
+        recognizer.alignCrop(bgrFrame, faces.row(0), alignedFace)
+
+        // Extract feature embedding
+        val feature = Mat()
+        recognizer.feature(alignedFace, feature)
+
+        // Clone to ensure continuous memory before returning
+        return feature.clone()
+    }
+
+    /**
+     * Compares two feature vectors using Cosine Similarity.
+     * Returns true if similarity >= 0.363 (OpenCV recommended threshold).
+     */
+    fun isMatch(
+        recognizer: FaceRecognizerSF,
+        feature1: Mat,
+        feature2: Mat,
+        threshold: Double = 0.363
+    ): Boolean {
+        // Ensure both Mats have identical continuous 1x128 dimensions
+        val f1 = feature1.reshape(1, 1)
+        val f2 = feature2.reshape(1, 1)
+        val score = recognizer.match(f1, f2, FaceRecognizerSF.FR_COSINE)
+        return score >= threshold
+    }
+
+    fun ImageProxy.toRotatedBitmap(): Bitmap {
+        // 1. Convert ImageProxy to Bitmap (supports YUV_420_888 and RGBA_8888)
+        val bitmap = this.toBitmap()
+
+        // 2. Rotate the Bitmap to match display orientation
+        val rotationDegrees = this.imageInfo.rotationDegrees
+        if (rotationDegrees == 0) return bitmap
+
+        val matrix = Matrix().apply {
+            postRotate(rotationDegrees.toFloat())
+        }
+        return Bitmap.createBitmap(
+            bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true
+        )
+    }
+    fun fileToMat(imageFile: File?): Mat {
+        // 1. Ensure Bitmap is decoded as ARGB_8888 (required by OpenCV)
+        val options = BitmapFactory.Options().apply {
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val bitmap = BitmapFactory.decodeFile(imageFile?.absolutePath, options)
+
+        // 2. Convert Bitmap to RGBA Mat
+        val rgbaMat = Mat()
+        Utils.bitmapToMat(bitmap, rgbaMat)
+
+        // Recycle the Bitmap immediately to free up memory
+        bitmap.recycle()
+
+        // 3. Optional: Convert RGBA to BGR (standard format for OpenCV functions like FaceDetectorYN)
+        val bgrMat = Mat()
+        Imgproc.cvtColor(rgbaMat, bgrMat, Imgproc.COLOR_RGBA2BGR)
+        rgbaMat.release()
+
+        PrintLogs.printInfo("fileToMat  - bgrMat  -> "+bgrMat.width()+" "+bgrMat.height())
+
+        return bgrMat
     }
 
 
