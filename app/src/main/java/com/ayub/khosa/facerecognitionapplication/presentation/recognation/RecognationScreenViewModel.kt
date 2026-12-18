@@ -1,6 +1,7 @@
 package com.ayub.khosa.facerecognitionapplication.presentation.recognation
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.fileToMat
@@ -27,6 +28,18 @@ class RecognationScreenViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(RecognationImageUiState())
     val uiState: StateFlow<RecognationImageUiState> = _uiState.asStateFlow()
+
+    fun setBitmap(bitmap: Bitmap?) {
+        PrintLogs.printInfo(" setBitmap in RecognationScreenViewModel model  ")
+        _uiState.update { it.copy(bitmap = bitmap, isLoading = false) }
+    }
+    fun setToast(string: String) {
+        _uiState.update { it.copy(toastMessage = string) }
+    }
+
+    fun setLoading(isloading: Boolean) {
+        _uiState.update { it.copy(isLoading = isloading) }
+    }
 
     init {
         LoadRegisteredFaces()
@@ -72,8 +85,9 @@ class RecognationScreenViewModel @Inject constructor(
 
 
 }
-
-
 data class RecognationImageUiState(
-    val registeredFaces: List<MutableMap<String, Mat>> = emptyList()
+    val registeredFaces: List<MutableMap<String, Mat>> = emptyList(),
+    val bitmap: Bitmap? = null,
+    val toastMessage: String = "",
+    val isLoading: Boolean = false,
 )

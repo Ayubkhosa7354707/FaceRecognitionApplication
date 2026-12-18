@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.*
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ayub.khosa.facerecognitionapplication.navigation.AppRoutes
@@ -152,6 +153,14 @@ fun TrainingScreen(
 
     LaunchedEffect(!showDialog) {
         unbindCameraProvider()
+    }
+
+    // Clean up executor when screen leaves composition
+    DisposableEffect(Unit) {
+        onDispose {
+            unbindCameraProvider()
+            cameraExecutor.shutdown()
+        }
     }
 
     LaunchedEffect(lensFacing) {
