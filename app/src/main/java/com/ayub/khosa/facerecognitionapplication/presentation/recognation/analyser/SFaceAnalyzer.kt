@@ -1,9 +1,11 @@
 package com.ayub.khosa.facerecognitionapplication.presentation.recognation.analyser
 
-import android.content.Context
+import android.graphics.Bitmap
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
+import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.toRotatedBitmap
+import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.visualize
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
 import org.opencv.android.Utils
 import org.opencv.core.Mat
@@ -11,110 +13,142 @@ import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import org.opencv.objdetect.FaceDetectorYN
 import org.opencv.objdetect.FaceRecognizerSF
+import kotlin.math.roundToInt
+
 
 class SFaceAnalyzer(
-    context: Context,
-    private val faceDetector: FaceDetectorYN,
-    private val facerecognizer: FaceRecognizerSF,
-    private val faceregisteredFaces: List<MutableMap<String, Mat>>,
-    private val onMatchFound: (name: String, score: Double) -> Unit,
-) : ImageAnalysis.Analyzer {
+        private val faceDetector: FaceDetectorYN,
+        private val facerecognizer: FaceRecognizerSF,
+        private val faceregisteredFaces: List<MutableMap<String, Mat>>,
+        private val onMatchFound: (name: String, score: Double,bitmap: Bitmap) -> Unit,
+    ) : ImageAnalysis.Analyzer {
+        private val cosineThreshold = 0.363 // Official OpenCV SFace cosine threshold
 
-    private val cosineThreshold = 0.363 // Official OpenCV SFace cosine threshold
-
-    override fun analyze(imageProxy: ImageProxy) {
-        val bitmap = imageProxy.toRotatedBitmap()
+        override fun analyze(imageProxy: ImageProxy) {
+            val bitmap = imageProxy.toRotatedBitmap()
 //        val bitmap = imageProxy.toBitmap() // Requires CameraX 1.3+
-        val rgbaMat = Mat()
-        val bgrMat = Mat()
-        try {
-            Utils.bitmapToMat(bitmap, rgbaMat)
-            // Rotate if needed based on imageProxy.imageInfo.rotationDegrees
-            Imgproc.cvtColor(rgbaMat, bgrMat, Imgproc.COLOR_RGBA2BGR)
+            val rgbaMat = Mat()
+            val bgrMat = Mat()
+            try {
 
-            // 1. Update detector input size to match current frame
-            faceDetector.inputSize = Size(bgrMat.cols().toDouble(), bgrMat.rows().toDouble())
+                Utils.bitmapToMat(bitmap, rgbaMat)
+                val bgr = Mat()
+                val bgrScaled = Mat()
+                val faces = Mat()
 
-            // 2. Detect faces
-            val faces = Mat()
-            faceDetector.detect(bgrMat, faces)
-            if (faces.rows() > 0) {
-                // Take the first detected face (row 0)
-                val faceRow = faces.row(0)
+                val tempSize = Size(
+                    (rgbaMat.cols() / OpenCvUtils.SCALE).roundToInt().toDouble(),
+                    (rgbaMat.rows() / OpenCvUtils.SCALE).roundToInt().toDouble()
+                )
+                faceDetector.inputSize = tempSize
+                // 4. faceDetector need's images in BGR
+                Imgproc.cvtColor(rgbaMat, bgr, Imgproc.COLOR_RGBA2BGR)
+                // 5. downscale the BRG image
+                Imgproc.resize(
+                    bgr, bgrScaled, org.opencv.core.Size(
+                        tempSize.width, tempSize.height
+                    )
+                )
+                // 6. detect faces, the result will be in "faces" variable
+                faceDetector.detect(bgrScaled, faces)
 
-                // 3. Align and crop face using landmarks from YuNet
-                val alignedFace = Mat()
-                facerecognizer.alignCrop(bgrMat, faceRow, alignedFace)
-
-                // 4. Extract 128-D feature embedding
-                val currentFeature = Mat()
-                facerecognizer.feature(alignedFace, currentFeature)
-
-                // 5. Compare against stored embeddings
-                var bestName = "Unknown"
-                var bestScore = -1.0
+                if (faces.rows() > 0) {
+                    // Take the first detected face (row 0)
+                    val faceRow = faces.row(0)
 
 
-                PrintLogs.printInfo("faceregisteredFaces in analyser -> "+faceregisteredFaces.size)
-                faceregisteredFaces.forEach { map ->
-                    map.forEach { (name, mat) ->
-                        PrintLogs.printInfo("faceregisteredFaces in analyser -> name=$name, mat=$mat")
-                    }
-                }
+                    // 3. Align and crop face using landmarks from YuNet
+                    val alignedFace = Mat()
+                    facerecognizer.alignCrop(bgrScaled, faceRow, alignedFace)
 
-                faceregisteredFaces.forEach { map ->
+                    // 4. Extract 128-D feature embedding
+                    val currentFeature = Mat()
+                    facerecognizer.feature(alignedFace, currentFeature)
 
-                    PrintLogs.printInfo("faceregisteredFaces map.keys -> " + map.keys)
-                    map.forEach { (name, mat) ->
+                    // 5. Compare against stored embeddings
+                    var bestName = "Unknown"
+                    var bestScore = -1.0
 
-                        val currentFeature1 = Mat()
-                        facerecognizer.feature(mat, currentFeature1)
 
-                        val score = facerecognizer.match(
-                            currentFeature,
-                            currentFeature1,
-                            FaceRecognizerSF.FR_COSINE
-                        )
-
-                        PrintLogs.printInfo("name -> $name score -> $score")
-
-                        if (score > bestScore) {
-                            bestScore = score
-                            bestName = name
+                    PrintLogs.printInfo("faceregisteredFaces in analyser -> "+faceregisteredFaces.size)
+                    faceregisteredFaces.forEach { map ->
+                        map.forEach { (name, mat) ->
+                            PrintLogs.printInfo("faceregisteredFaces in analyser -> name=$name, mat=$mat")
                         }
                     }
-                }
 
-                if (bestScore >= cosineThreshold) {
-                    onMatchFound(bestName, bestScore)
+                    faceregisteredFaces.forEach { map ->
+
+                        PrintLogs.printInfo("faceregisteredFaces map.keys -> " + map.keys)
+                        map.forEach { (name, mat) ->
+
+                            val currentFeature1 = Mat()
+                            facerecognizer.feature(mat, currentFeature1)
+
+                            val score = facerecognizer.match(
+                                currentFeature,
+                                currentFeature1,
+                                FaceRecognizerSF.FR_COSINE
+                            )
+
+                            PrintLogs.printInfo("name -> $name score -> $score")
+
+                            if (score > bestScore) {
+                                bestScore = score
+                                bestName = name
+                            }
+                        }
+                    }
+                    visualize(rgbaMat, faces)
+
+                    val outputBitmap = Bitmap.createBitmap(
+                        rgbaMat.cols(),
+                        rgbaMat.rows(),
+                        Bitmap.Config.ARGB_8888
+                    )
+                    Utils.matToBitmap(rgbaMat, outputBitmap)
+
+                    if (bestScore >= cosineThreshold) {
+                        onMatchFound(bestName, bestScore ,outputBitmap)
+                    } else {
+                        onMatchFound("Unknown", bestScore ,outputBitmap)
+                    }
+
+                    alignedFace.release()
+                    currentFeature.release()
                 } else {
-                    onMatchFound("Unknown", bestScore)
+                    visualize(rgbaMat, faces)
+
+                    val outputBitmap = Bitmap.createBitmap(
+                        rgbaMat.cols(),
+                        rgbaMat.rows(),
+                        Bitmap.Config.ARGB_8888
+                    )
+                    Utils.matToBitmap(rgbaMat, outputBitmap)
+                    onMatchFound("Scanning...", 0.0 ,outputBitmap)
                 }
 
-                alignedFace.release()
-                currentFeature.release()
-            } else {
-                onMatchFound("Scanning...", 0.0)
+
+            } catch (e :Exception) {
+                PrintLogs.printE("Exception  analyzer sface 1 --- "+e.message)
+                e.printStackTrace()
+
+            }finally {
+                    rgbaMat.release()
+                    bgrMat.release()
+                    imageProxy.close()
+                }
             }
 
 
-        } finally {
-            rgbaMat.release()
-            bgrMat.release()
-            imageProxy.close()
-        }
+
+
+
+
+
+
+
 
 
     }
 
-    fun close() {
-        PrintLogs.printInfo("SFaceAnalyzer close")
-        faceregisteredFaces.forEach { map ->
-            map.values.forEach { mat ->
-                mat.release()
-            }
-        }
-    }
-
-
-}

@@ -80,6 +80,7 @@ fun TrainingScreen(
     var showDialog by remember { mutableStateOf(false) }
 
     fun unbindCameraProvider() {
+        PrintLogs.printInfo("TraningScreen unbindCameraProvider")
         cameraProvider?.let { provider ->
             provider.unbindAll()
         }
@@ -103,8 +104,6 @@ fun TrainingScreen(
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
             .also { analysis ->
-
-
                 analysis.setAnalyzer(
                     cameraExecutor,
                     MyImageAnalyzer(faceDetector) { bitmap, save ->
@@ -115,8 +114,6 @@ fun TrainingScreen(
                         }
                     }
                 )
-
-
             }
 
 
@@ -328,9 +325,9 @@ fun TrainingScreen(
                                         localContext,
                                         "Name -> " + uiState.fileName + " file -> " + uiState.filepath
                                     )
-
+                                    navController.popBackStack()
                                     navController.navigate(AppRoutes.Recognation.fullRoute) {
-                                        popUpTo(AppRoutes.Traning.fullRoute) {
+                                        popUpTo(AppRoutes.Selection.fullRoute) {
                                             inclusive = true
                                         }
                                         launchSingleTop = true
