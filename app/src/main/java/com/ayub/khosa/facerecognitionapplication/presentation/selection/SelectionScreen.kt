@@ -1,20 +1,29 @@
 package com.ayub.khosa.facerecognitionapplication.presentation.selection
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
-import com.ayub.khosa.facerecognitionapplication.navigation.AppRoutes
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import org.opencv.android.Utils
+import org.opencv.core.Mat
 
 @Composable
 fun SelectionScreen(
@@ -23,7 +32,35 @@ fun SelectionScreen(
     onNavigateToRecognation: () -> Unit,
 ) {
 
+    val viewModel: SelectionScreenViewModel = hiltViewModel()
 
+    val uiState by viewModel.uiState.collectAsState()
+    val facesMap = uiState.facesMap
+
+    val names = facesMap.keys.toList()
+    LazyColumn {
+        items(
+            count = names.size,
+            key = { index -> names[index] }
+        ) { index ->
+            val rgbaMat = facesMap.get(names[index])
+            val outputBitmap = Bitmap.createBitmap(
+                rgbaMat?.cols() ?: 0,
+                rgbaMat?.rows() ?: 0,
+                Bitmap.Config.ARGB_8888
+            )
+            Utils.matToBitmap(rgbaMat, outputBitmap) 
+            Text(text = names[index])
+            Spacer(modifier = Modifier.width(8.dp))
+            Image(
+                bitmap = outputBitmap!!.asImageBitmap(),
+                "bitmap ",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .width(10.dp)
+            )
+        }
+    }
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -46,9 +83,14 @@ fun SelectionScreen(
                 Text("RecognationScreen")
             }
         }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center
+        ) {
 
+
+        }
     }
-
 
 
 }

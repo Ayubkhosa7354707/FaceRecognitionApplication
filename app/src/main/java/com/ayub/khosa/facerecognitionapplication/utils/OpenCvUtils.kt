@@ -1,12 +1,14 @@
 package com.ayub.khosa.facerecognitionapplication.utils
 
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import androidx.camera.core.ImageProxy
 import com.ayub.khosa.facerecognitionapplication.R
+import com.ayub.khosa.facerecognitionapplication.presentation.recognation.analyser.Namefacetomat
 import org.opencv.android.Utils
 import kotlin.math.roundToInt
 import org.opencv.core.Mat
@@ -22,6 +24,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import kotlin.collections.forEach
 
 object OpenCvUtils {
     // 1=No down scale, 2=half size...
@@ -33,7 +36,6 @@ object OpenCvUtils {
     private val MOUTH_RIGHT_COLOR = Scalar(255.0, 0.0, 255.0)
     private val MOUTH_LEFT_COLOR = Scalar(0.0, 255.0, 255.0)
     private const val THICKNESS = 2
-
 
     fun visualize(rgba: Mat, faces: Mat) {
         val faceData = FloatArray(faces.cols() * faces.channels())
@@ -116,6 +118,50 @@ object OpenCvUtils {
                 THICKNESS
             )
         }
+    }
+
+
+    @SuppressLint("SuspiciousIndentation")
+    fun visualizeandputNames(rgba: Mat, faces: Mat, losfotnames: MutableList<Namefacetomat>) {
+
+
+        val faceData = FloatArray(faces.cols() * faces.channels())
+        for (i in 0 until faces.rows()) {
+            faces[i, 0, faceData]
+
+            PrintLogs.printInfo(
+                "Detected face (" + faceData[0] + ", " + faceData[1] + ", " +
+                        faceData[2] + ", " + faceData[3] + ") -- " + faceData.size
+            )
+
+            // Draw bounding box
+
+            val rect = Rect(
+                (SCALE * faceData[0]).roundToInt(),
+                (SCALE * faceData[1]).roundToInt(),
+                (SCALE * faceData[2]).roundToInt(),
+                (SCALE * faceData[3]).roundToInt()
+            )
+
+            Imgproc.rectangle(
+                rgba,
+                rect,
+                BOX_COLOR, THICKNESS
+            )
+
+
+            losfotnames.forEach { namefacetomat ->
+                if (namefacetomat.facenumber == i) {
+                    drawLabel(
+                        rgba,
+                        namefacetomat.name + " " + namefacetomat.score,
+                        (SCALE * faceData[0]).toDouble(),
+                        (SCALE * faceData[1]).toDouble(),
+                    )
+                }
+            }
+        }
+
     }
 
     fun initRecognizerSF(context: Context): FaceRecognizerSF? {
@@ -267,6 +313,53 @@ object OpenCvUtils {
             bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true
         )
     }
+
+
+    fun Extract128Dfeature(
+        rgbaMat: Mat,
+        faceDetector: FaceDetectorYN,
+        facerecognizer: FaceRecognizerSF
+    ): Mat {
+
+        val currentFeature = Mat()
+
+        // 3. Optional: Convert RGBA to BGR (standard format for OpenCV functions like FaceDetectorYN)
+        val bgrMat = Mat()
+        Imgproc.cvtColor(rgbaMat, bgrMat, Imgproc.COLOR_RGBA2BGR)
+        rgbaMat.release()
+
+        PrintLogs.printInfo("Extract128Dfeature  - bgrMat  -> " + bgrMat.width() + " " + bgrMat.height())
+
+        val faces = Mat()
+
+
+        extractFaceFeature(bgrMat, detector = faceDetector, facerecognizer)
+        faceDetector?.detect(bgrMat, faces)
+        for (i in 0 until faces.rows()) {
+
+            val faceRow = faces.row(i)
+            // 3. Align and crop face using landmarks from YuNet
+            val alignedFace = Mat()
+            facerecognizer?.alignCrop(bgrMat, faceRow, alignedFace)
+
+            // 4. Extract 128-D feature embedding
+
+            facerecognizer?.feature(alignedFace, currentFeature)
+            PrintLogs.printInfo("Extract128Dfeature currentFeature ---  " + currentFeature.rows() + " " + currentFeature.cols() + " " + currentFeature.channels())
+            PrintLogs.printInfo("Extract128Dfeature currentFeature --- currentFeature[0,0]  --  " + currentFeature[0, 0])
+
+            val faceData = FloatArray(currentFeature.cols() * currentFeature.channels())
+            currentFeature[0, 0, faceData]
+            PrintLogs.printInfo(
+                "Extract128Dfeature currentFeature  (" + faceData[0] + ", " + faceData[1] + ", " +
+                        faceData[2] + ", " + faceData[3] + "  -- " + faceData.size + " )"
+            )
+
+        }
+        return currentFeature
+    }
+
+
     fun fileToMat(imageFile: File?): Mat {
         // 1. Ensure Bitmap is decoded as ARGB_8888 (required by OpenCV)
         val options = BitmapFactory.Options().apply {
@@ -286,11 +379,30 @@ object OpenCvUtils {
         Imgproc.cvtColor(rgbaMat, bgrMat, Imgproc.COLOR_RGBA2BGR)
         rgbaMat.release()
 
-        PrintLogs.printInfo("fileToMat  - bgrMat  -> "+bgrMat.width()+" "+bgrMat.height())
+        PrintLogs.printInfo("fileToMat  - bgrMat  -> " + bgrMat.width() + " " + bgrMat.height() + " " + imageFile?.absolutePath)
 
         return bgrMat
     }
 
 
+    fun drawLabel(frame: Mat, label: String, x: Double, y: Double) {
+        // Position slightly above the bounding box, clamped so it doesn't go off-screen
+        val textOrigin = Point(x, (y - 10.0).coerceAtLeast(25.0))
 
+        val fontFace = Imgproc.FONT_HERSHEY_SIMPLEX
+        val fontScale = 0.8
+        val color = Scalar(0.0, 255.0, 0.0, 255.0) // Green (RGBA depending on Mat format)
+        val thickness = 2
+
+        Imgproc.putText(
+            frame,
+            label,
+            textOrigin,
+            fontFace,
+            fontScale,
+            color,
+            thickness,
+            Imgproc.LINE_AA // Anti-aliased for smoother edges
+        )
+    }
 }

@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.navigation.NavHostController
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
 import java.util.concurrent.ExecutorService
 import android.util.Size
@@ -25,7 +24,6 @@ import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.lifecycle.awaitInstance
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.OutlinedButton
@@ -42,11 +40,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ayub.khosa.facerecognitionapplication.presentation.recognation.analyser.SFaceAnalyzer
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
-import kotlinx.coroutines.delay
 
 
 @Composable
@@ -68,18 +64,16 @@ fun RecognationScreen(
 
     val detector = remember { OpenCvUtils.initFaceDetector(context) }
     val recognizer = remember { OpenCvUtils.initRecognizerSF(context) }
-    var matchedName: String? by remember { mutableStateOf("Scanning...") }
+//    var matchedName: String? by remember { mutableStateOf("Scanning...") }
 
 
-    var registeredFaces = uiState.registeredFaces
+    var registeredFaces = uiState.facesMap
 
     PrintLogs.printInfo("registeredFaces size -> " + registeredFaces.size)
-    registeredFaces.forEach { map ->
-        map.forEach { (name, mat) ->
+    registeredFaces.forEach {   (name, mat) ->
             PrintLogs.printInfo("registeredFaces -> name=$name, mat=$mat")
-        }
-    }
 
+    }
     fun unbindCameraProvider() {
         PrintLogs.printInfo("RecognationScreen unbindCameraProvider")
         cameraProvider?.let { provider ->
@@ -87,7 +81,6 @@ fun RecognationScreen(
         }
         cameraProvider = null
     }
-
     fun rebindCameraProvider() {
 
         val resolutionSelector = ResolutionSelector.Builder().setAspectRatioStrategy(
@@ -95,6 +88,7 @@ fun RecognationScreen(
         ).setResolutionStrategy(
             ResolutionStrategy(
 //                android.util.Size(1920, 1080), // Target resolution
+//                Size(1280, 720),
                 Size(1280, 720),
                 ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
             )
@@ -105,24 +99,22 @@ fun RecognationScreen(
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
             .also { analysis ->
-
-
                 analysis.setAnalyzer(
                     cameraExecutor, SFaceAnalyzer(
                         detector!!,
                         facerecognizer = recognizer!!,
                         faceregisteredFaces = registeredFaces
-                    ) { name, score, bitmap ->
+                    ) {   bitmap ->
                         viewModel.setBitmap(bitmap)
-                        matchedName = name
-                        PrintLogs.printInfo(
-                            "recognizedUser: " + "$name (${
-                                String.format(
-                                    "%.2f",
-                                    score
-                                )
-                            })"
-                        )
+//                        matchedName = name
+//                        PrintLogs.printInfo(
+//                            "recognizedUser: " + "$name (${
+//                                String.format(
+//                                    "%.2f",
+//                                    score
+//                                )
+//                            })"
+//                        )
                     })
             }
 
@@ -153,20 +145,22 @@ fun RecognationScreen(
             }
         }
     }
-    LaunchedEffect(lifecycleOwner) {
-        delay(500)
+//    LaunchedEffect(lifecycleOwner) {
+//        delay(500)
+//        cameraProviderFuture.addListener({
+//            cameraProvider = cameraProviderFuture.get()
+//            rebindCameraProvider()
+//            linearZoom = 0.001F
+//        }, cameraExecutor)
+//    }
+    // Clean up executor when screen leaves composition
+    DisposableEffect(lifecycleOwner) {
         cameraProviderFuture.addListener({
             cameraProvider = cameraProviderFuture.get()
             rebindCameraProvider()
             linearZoom = 0.001F
         }, cameraExecutor)
-    }
-    // Clean up executor when screen leaves composition
-    DisposableEffect(lifecycleOwner) {
-
-
         onDispose {
-
             unbindCameraProvider()
         }
     }
@@ -242,12 +236,12 @@ fun RecognationScreen(
                             ),
                         )
                     }
-                    Text(
-                        text = "  " + matchedName,
-                        color = if (matchedName != "Unknown" && matchedName != "Scanning...") Color.Red else Color.Blue,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+//                    Text(
+//                        text = "  " + matchedName,
+//                        color = if (matchedName != "Unknown" && matchedName != "Scanning...") Color.Red else Color.Blue,
+//                        fontSize = 20.sp,
+//                        fontWeight = FontWeight.Bold
+//                    )
                 }
 
             }

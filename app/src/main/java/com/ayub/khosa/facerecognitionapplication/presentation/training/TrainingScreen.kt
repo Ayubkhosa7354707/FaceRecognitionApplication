@@ -165,10 +165,10 @@ fun TrainingScreen(
             rebindCameraProvider()
             linearZoom = 0.001F
         }, cameraExecutor)
+
         onDispose {
 
             unbindCameraProvider()
-            //  cameraExecutor.shutdown()
         }
     }
 

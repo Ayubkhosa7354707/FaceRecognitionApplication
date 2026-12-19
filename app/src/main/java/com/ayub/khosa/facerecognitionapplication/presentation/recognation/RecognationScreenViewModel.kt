@@ -2,8 +2,11 @@ package com.ayub.khosa.facerecognitionapplication.presentation.recognation
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
+import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.Extract128Dfeature
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.fileToMat
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,8 +19,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.opencv.core.Mat
+import org.opencv.core.Size
+import org.opencv.imgproc.Imgproc
 import java.io.File
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 
 @HiltViewModel
@@ -43,15 +49,13 @@ class RecognationScreenViewModel @Inject constructor(
     }
 
     init {
-        LoadRegisteredFaces()
+        LoadRegisteredFacestoExtract128Dfeature()
+      //  LoadRegisteredFaces()
     }
 
-    fun LoadRegisteredFaces() = viewModelScope.launch {
-        loadregisteredfaces()
-    }
 
-    suspend fun loadregisteredfaces() = withContext(Dispatchers.IO) {
-        val facesMapList = mutableListOf<MutableMap<String, Mat>>()
+    fun LoadRegisteredFacestoExtract128Dfeature() = viewModelScope.launch {
+        val facesMap = mutableMapOf<String, Mat>()
         try {
             val directory = File(context.filesDir, "images").apply {
                 if (!exists()) mkdirs()
@@ -60,33 +64,48 @@ class RecognationScreenViewModel @Inject constructor(
             if (fileList != null) {
                 for (file in fileList) {
                     PrintLogs.printInfo("file.name -> " + file?.name)
+                    var currentFeature = Mat()
                     if (file != null) {
-                        val mat = fileToMat(file)
+                        val rgbaMat = fileToMat(file)
+                        val detector =  OpenCvUtils.initFaceDetector(context)
+                        val recognizer = OpenCvUtils.initRecognizerSF(context)
+                        if( (detector != null)&& (recognizer != null) ){
+                              currentFeature =   Extract128Dfeature(rgbaMat ,detector ,recognizer )
+                        }else{
+                            PrintLogs.printInfo("detector or recognizer is null ")
+                        }
                         val name = file.nameWithoutExtension.ifEmpty { file.name }
-                        val facesMap = mutableMapOf(name to mat)
-                        facesMapList.add(facesMap)
+
+                        if(!currentFeature.empty()){
+                            facesMap[name] = currentFeature.clone()
+                        }else{
+                            PrintLogs.printInfo(" currentFeature is empty for "+name)
+                        }
+
+
                     }
                 }
+            }else{
+                PrintLogs.printInfo("fileList is null")
             }
-
-            PrintLogs.printInfo("loadregisteredfaces facesMap size -> " + facesMapList.size)
-
-            _uiState.update { it.copy(registeredFaces = facesMapList) }
-
+            PrintLogs.printInfo("loadregisteredfaces facesMap size -> " + facesMap.size)
+            _uiState.update { it.copy(facesMap = facesMap) }
         } catch (e: Exception) {
             e.printStackTrace()
             PrintLogs.printE("loadregisteredfaces Exception " + e.message)
 
         }
-
-
     }
+
+
+
+
 
 
 }
 
 data class RecognationImageUiState(
-    val registeredFaces: List<MutableMap<String, Mat>> = emptyList(),
+    val facesMap: MutableMap<String, Mat> = mutableMapOf<String, Mat>(),
     val bitmap: Bitmap? = null,
     val toastMessage: String = "",
     val isLoading: Boolean = false,
