@@ -33,6 +33,7 @@ class RecognationScreenViewModel @Inject constructor(
         PrintLogs.printInfo(" setBitmap in RecognationScreenViewModel model  ")
         _uiState.update { it.copy(bitmap = bitmap, isLoading = false) }
     }
+
     fun setToast(string: String) {
         _uiState.update { it.copy(toastMessage = string) }
     }
@@ -46,7 +47,6 @@ class RecognationScreenViewModel @Inject constructor(
     }
 
     fun LoadRegisteredFaces() = viewModelScope.launch {
-
         loadregisteredfaces()
     }
 
@@ -56,10 +56,9 @@ class RecognationScreenViewModel @Inject constructor(
             val directory = File(context.filesDir, "images").apply {
                 if (!exists()) mkdirs()
             }
-            val file_list = directory.listFiles()
-
-            if (file_list != null) {
-                for (file in file_list) {
+            val fileList = directory.listFiles()
+            if (fileList != null) {
+                for (file in fileList) {
                     PrintLogs.printInfo("file.name -> " + file?.name)
                     if (file != null) {
                         val mat = fileToMat(file)
@@ -85,6 +84,7 @@ class RecognationScreenViewModel @Inject constructor(
 
 
 }
+
 data class RecognationImageUiState(
     val registeredFaces: List<MutableMap<String, Mat>> = emptyList(),
     val bitmap: Bitmap? = null,
