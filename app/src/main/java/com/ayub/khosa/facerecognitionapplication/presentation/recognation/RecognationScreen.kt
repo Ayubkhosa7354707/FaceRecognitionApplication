@@ -1,6 +1,5 @@
 package com.ayub.khosa.facerecognitionapplication.presentation.recognation
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -17,9 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavHostController
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
 import java.util.concurrent.ExecutorService
-
-
 import android.util.Size
+import androidx.activity.compose.BackHandler
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.UseCaseGroup
@@ -45,24 +43,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ayub.khosa.facerecognitionapplication.presentation.recognation.analyser.SFaceAnalyzer
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
+import kotlinx.coroutines.delay
 
 
 @Composable
 fun RecognationScreen(
     modifier: Modifier,
-    navHostController: NavHostController,
     cameraExecutor: ExecutorService,
+    onNavigateBack: () -> Boolean,
 ) {
 
     val viewModel: RecognationScreenViewModel = hiltViewModel()
-
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var linearZoom by remember { mutableFloatStateOf(0f) }
     var lensFacing by remember { mutableIntStateOf(CameraSelector.LENS_FACING_FRONT) }
     val uiState by viewModel.uiState.collectAsState()
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
-    val context = LocalContext.current
+    val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
+
+
     val detector = remember { OpenCvUtils.initFaceDetector(context) }
     val recognizer = remember { OpenCvUtils.initRecognizerSF(context) }
     var matchedName: String? by remember { mutableStateOf("Scanning...") }
@@ -82,6 +85,7 @@ fun RecognationScreen(
         cameraProvider?.let { provider ->
             provider.unbindAll()
         }
+        cameraProvider = null
     }
 
     fun rebindCameraProvider() {
@@ -120,8 +124,6 @@ fun RecognationScreen(
                             })"
                         )
                     })
-
-
             }
 
 
@@ -137,7 +139,7 @@ fun RecognationScreen(
                 provider.unbindAll()
                 if (provider.hasCamera(cameraSelector)) {
                     val camera = provider.bindToLifecycle(
-                        context as LifecycleOwner, cameraSelector, useCaseGroup
+                        lifecycleOwner, cameraSelector, useCaseGroup
                     )
                     val cameraInfo = (camera as androidx.camera.core.Camera).cameraInfo
                     val cameraControl = (camera as androidx.camera.core.Camera).cameraControl
@@ -151,20 +153,25 @@ fun RecognationScreen(
             }
         }
     }
-
-    LaunchedEffect(Unit) {
-        cameraProvider = ProcessCameraProvider.awaitInstance(context)
-        rebindCameraProvider()
-        linearZoom = 0.001F
+    LaunchedEffect(lifecycleOwner) {
+        delay(500)
+        cameraProviderFuture.addListener({
+            cameraProvider = cameraProviderFuture.get()
+            rebindCameraProvider()
+            linearZoom = 0.001F
+        }, cameraExecutor)
     }
-
     // Clean up executor when screen leaves composition
-    DisposableEffect(Unit) {
+    DisposableEffect(lifecycleOwner) {
+
+
         onDispose {
+
             unbindCameraProvider()
-            cameraExecutor.shutdown()
         }
     }
+
+
 
 
     LaunchedEffect(lensFacing) {
@@ -174,7 +181,9 @@ fun RecognationScreen(
     LaunchedEffect(linearZoom) {
         rebindCameraProvider()
     }
-
+    BackHandler() {
+        onNavigateBack()
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
@@ -192,7 +201,7 @@ fun RecognationScreen(
 
         }
 
-        Box {
+        Box(modifier) {
             Column(modifier = Modifier.align(Alignment.BottomCenter)) {
                 Row {
                     Slider(

@@ -19,7 +19,8 @@ import com.ayub.khosa.facerecognitionapplication.navigation.AppRoutes
 @Composable
 fun SelectionScreen(
     modifier: Modifier,
-    navController: NavHostController,
+    onNavigateToTraning: () -> Unit,
+    onNavigateToRecognation: () -> Unit,
 ) {
 
 
@@ -34,19 +35,13 @@ fun SelectionScreen(
         ) {
 
             OutlinedButton(onClick = {
-                navController.navigate(AppRoutes.Traning.fullRoute) {
-
-                    launchSingleTop = true
-                }
+                onNavigateToTraning()
             }) {
                 Text("Traning")
             }
             Spacer(modifier = Modifier.width(8.dp))
             OutlinedButton(onClick = {
-                navController.navigate(AppRoutes.Recognation.fullRoute) {
-
-                     launchSingleTop = true
-                }
+                onNavigateToRecognation()
             }) {
                 Text("RecognationScreen")
             }

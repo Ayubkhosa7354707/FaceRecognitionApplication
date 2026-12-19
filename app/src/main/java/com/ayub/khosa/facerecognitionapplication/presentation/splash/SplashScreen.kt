@@ -16,25 +16,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavHostController
 import com.ayub.khosa.facerecognitionapplication.navigation.AppRoutes
 import kotlinx.coroutines.delay
-import java.util.concurrent.ExecutorService
 
 
 @Composable
 fun SplashScreen(
     modifier: Modifier,
-    navController: NavHostController,
+    onNavigateToSelection: () -> Unit,
 ) {
 
 
 
     LaunchedEffect(key1 = true) {
         delay(200)
-         navController.navigate(AppRoutes.Selection.fullRoute)  {
-            popUpTo(AppRoutes.Splash.fullRoute) {
-                inclusive = true
-            }
-            launchSingleTop = true
-        }
+
+        onNavigateToSelection()
     }
 
     Box(

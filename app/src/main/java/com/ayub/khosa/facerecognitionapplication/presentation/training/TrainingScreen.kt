@@ -2,6 +2,7 @@ package com.ayub.khosa.facerecognitionapplication.presentation.training
 
 import android.graphics.Bitmap
 import android.util.Size
+import androidx.activity.compose.BackHandler
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.UseCaseGroup
@@ -45,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.LifecycleOwner
-import androidx.navigation.NavHostController
 import com.ayub.khosa.facerecognitionapplication.presentation.training.analyser.MyImageAnalyzer
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
@@ -57,23 +57,34 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.ayub.khosa.facerecognitionapplication.navigation.AppRoutes
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewModelScope
 import com.ayub.khosa.facerecognitionapplication.utils.showToast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun TrainingScreen(
     modifier: Modifier,
-    navController: NavHostController,
-    cameraExecutor: ExecutorService
+    cameraExecutor: ExecutorService,
+    onNavigateToRecognation: () -> Unit,
+    onNavigateBack: () -> Boolean
 ) {
 
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val viewModel: TrainingScreenViewModel = hiltViewModel()
     var linearZoom by remember { mutableFloatStateOf(0f) }
     var lensFacing by remember { mutableIntStateOf(CameraSelector.LENS_FACING_FRONT) }
     val uiState by viewModel.uiState.collectAsState()
+
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
-    val localContext = LocalContext.current
-    val faceDetector = remember { OpenCvUtils.initFaceDetector(localContext) }
+
+    val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
+
+
+    val faceDetector = remember { OpenCvUtils.initFaceDetector(context) }
 
     var cropedimageBmp: Bitmap? by remember { mutableStateOf<Bitmap?>(null) }
     val usernameState = rememberTextFieldState()
@@ -129,7 +140,7 @@ fun TrainingScreen(
                 provider.unbindAll()
                 if (provider.hasCamera(cameraSelector)) {
                     val camera = provider.bindToLifecycle(
-                        localContext as LifecycleOwner, cameraSelector, useCaseGroup
+                        lifecycleOwner, cameraSelector, useCaseGroup
                     )
                     val cameraInfo = (camera as androidx.camera.core.Camera).cameraInfo
                     val cameraControl = (camera as androidx.camera.core.Camera).cameraControl
@@ -143,20 +154,21 @@ fun TrainingScreen(
             }
         }
     }
-    LaunchedEffect(Unit) {
-        cameraProvider = ProcessCameraProvider.awaitInstance(localContext)
-        rebindCameraProvider()
-    }
 
-    LaunchedEffect(!showDialog) {
-        unbindCameraProvider()
-    }
 
     // Clean up executor when screen leaves composition
-    DisposableEffect(Unit) {
+    DisposableEffect(lifecycleOwner) {
+
+
+        cameraProviderFuture.addListener({
+            cameraProvider = cameraProviderFuture.get()
+            rebindCameraProvider()
+            linearZoom = 0.001F
+        }, cameraExecutor)
         onDispose {
+
             unbindCameraProvider()
-            cameraExecutor.shutdown()
+            //  cameraExecutor.shutdown()
         }
     }
 
@@ -166,6 +178,9 @@ fun TrainingScreen(
 
     LaunchedEffect(linearZoom) {
         rebindCameraProvider()
+    }
+    BackHandler() {
+        onNavigateBack()
     }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -322,16 +337,10 @@ fun TrainingScreen(
 
 
                                     showToast(
-                                        localContext,
+                                        context,
                                         "Name -> " + uiState.fileName + " file -> " + uiState.filepath
                                     )
-                                    navController.popBackStack()
-                                    navController.navigate(AppRoutes.Recognation.fullRoute) {
-                                        popUpTo(AppRoutes.Selection.fullRoute) {
-                                            inclusive = true
-                                        }
-                                        launchSingleTop = true
-                                    }
+                                    onNavigateToRecognation()
                                 }
 
 
