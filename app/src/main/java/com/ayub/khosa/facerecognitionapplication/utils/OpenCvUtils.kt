@@ -189,12 +189,9 @@ object OpenCvUtils {
         // we can update the size later when we know it
         val recognizer: FaceRecognizerSF = FaceRecognizerSF.create("" + filepath, "")
 
-        if (recognizer == null) {
-            PrintLogs.printE("Failed to create FaceDetectorYN!")
-            return null
-        } else {
-            PrintLogs.printInfo("FaceDetectorYN initialized successfully!")
-        }
+
+        PrintLogs.printInfo("FaceDetectorYN initialized successfully!")
+
         return recognizer
 
     }
@@ -263,6 +260,7 @@ object OpenCvUtils {
         detector: FaceDetectorYN,
         recognizer: FaceRecognizerSF
     ): Mat? {
+        PrintLogs.printInfo(" extractFaceFeature bgrFrame to face feature")
         detector.inputSize = bgrFrame.size()
         val faces = Mat()
         detector.detect(bgrFrame, faces)
@@ -319,43 +317,44 @@ object OpenCvUtils {
         rgbaMat: Mat,
         faceDetector: FaceDetectorYN,
         facerecognizer: FaceRecognizerSF
-    ): Mat {
+    ): Mat? {
 
-        val currentFeature = Mat()
+        var currentFeature: Mat? = Mat()
 
         // 3. Optional: Convert RGBA to BGR (standard format for OpenCV functions like FaceDetectorYN)
-        val bgrMat = Mat()
+        var bgrMat = Mat()
         Imgproc.cvtColor(rgbaMat, bgrMat, Imgproc.COLOR_RGBA2BGR)
         rgbaMat.release()
 
         PrintLogs.printInfo("Extract128Dfeature  - bgrMat  -> " + bgrMat.width() + " " + bgrMat.height())
 
+
+
+
+        currentFeature = extractFaceFeature(bgrMat, detector = faceDetector, facerecognizer)
         val faces = Mat()
-
-
-        extractFaceFeature(bgrMat, detector = faceDetector, facerecognizer)
-        faceDetector?.detect(bgrMat, faces)
-        for (i in 0 until faces.rows()) {
-
-            val faceRow = faces.row(i)
-            // 3. Align and crop face using landmarks from YuNet
-            val alignedFace = Mat()
-            facerecognizer?.alignCrop(bgrMat, faceRow, alignedFace)
-
-            // 4. Extract 128-D feature embedding
-
-            facerecognizer?.feature(alignedFace, currentFeature)
-            PrintLogs.printInfo("Extract128Dfeature currentFeature ---  " + currentFeature.rows() + " " + currentFeature.cols() + " " + currentFeature.channels())
-            PrintLogs.printInfo("Extract128Dfeature currentFeature --- currentFeature[0,0]  --  " + currentFeature[0, 0])
-
-            val faceData = FloatArray(currentFeature.cols() * currentFeature.channels())
-            currentFeature[0, 0, faceData]
-            PrintLogs.printInfo(
-                "Extract128Dfeature currentFeature  (" + faceData[0] + ", " + faceData[1] + ", " +
-                        faceData[2] + ", " + faceData[3] + "  -- " + faceData.size + " )"
-            )
-
-        }
+//        faceDetector?.detect(bgrMat, faces)
+//        for (i in 0 until faces.rows()) {
+//
+//            val faceRow = faces.row(i)
+//            // 3. Align and crop face using landmarks from YuNet
+//            val alignedFace = Mat()
+//            facerecognizer?.alignCrop(bgrMat, faceRow, alignedFace)
+//
+//            // 4. Extract 128-D feature embedding
+//
+//            facerecognizer?.feature(alignedFace, currentFeature)
+//            PrintLogs.printInfo("Extract128Dfeature currentFeature ---  " + currentFeature.rows() + " " + currentFeature.cols() + " " + currentFeature.channels())
+//            PrintLogs.printInfo("Extract128Dfeature currentFeature --- currentFeature[0,0]  --  " + currentFeature[0, 0])
+//
+//            val faceData = FloatArray(currentFeature.cols() * currentFeature.channels())
+//            currentFeature[0, 0, faceData]
+//            PrintLogs.printInfo(
+//                "Extract128Dfeature currentFeature  (" + faceData[0] + ", " + faceData[1] + ", " +
+//                        faceData[2] + ", " + faceData[3] + "  -- " + faceData.size + " )"
+//            )
+//
+//        }
         return currentFeature
     }
 

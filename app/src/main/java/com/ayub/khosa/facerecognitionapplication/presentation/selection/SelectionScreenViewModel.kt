@@ -3,8 +3,6 @@ package com.ayub.khosa.facerecognitionapplication.presentation.selection
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
-import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.Extract128Dfeature
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.fileToMat
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,10 +31,10 @@ class SelectionScreenViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(SelectionImageUiState())
     val uiState: StateFlow<SelectionImageUiState> = _uiState.asStateFlow()
 
+
+
     init {
-
-
-
+        PrintLogs.printD("******** SelectionScreenViewModel ********")
         LoadRegisteredFaces()
     }
 

@@ -16,7 +16,7 @@ import java.util.concurrent.ExecutorService
 @Composable
 fun AppNavigation(modifier: Modifier, cameraExecutor: ExecutorService) {
 
-//    val viewModel: RecognationScreenViewModel = hiltViewModel()
+
     val navHostController = rememberNavController()
 
 
@@ -32,7 +32,11 @@ fun AppNavigation(modifier: Modifier, cameraExecutor: ExecutorService) {
             composable(AppRoutes.Splash.fullRoute) {
                 SplashScreen(
                     modifier,
-                    onNavigateToSelection = { navHostController.navigate(AppRoutes.Selection.fullRoute) })
+                    onNavigateToSelection = {
+
+                        navHostController.navigate(AppRoutes.Selection.fullRoute)
+
+                    })
             }
             composable(AppRoutes.Selection.fullRoute) {
                 SelectionScreen(

@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.Extract128Dfeature
+import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.extractFaceFeature
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.fileToMat
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -49,6 +50,8 @@ class RecognationScreenViewModel @Inject constructor(
     }
 
     init {
+
+        PrintLogs.printD("******** RecognationScreenViewModel ********")
         LoadRegisteredFacestoExtract128Dfeature()
       //  LoadRegisteredFaces()
     }
@@ -64,7 +67,7 @@ class RecognationScreenViewModel @Inject constructor(
             if (fileList != null) {
                 for (file in fileList) {
                     PrintLogs.printInfo("file.name -> " + file?.name)
-                    var currentFeature = Mat()
+                    var currentFeature: Mat? = Mat()
                     if (file != null) {
                         val rgbaMat = fileToMat(file)
                         val detector =  OpenCvUtils.initFaceDetector(context)
@@ -76,13 +79,13 @@ class RecognationScreenViewModel @Inject constructor(
                         }
                         val name = file.nameWithoutExtension.ifEmpty { file.name }
 
-                        if(!currentFeature.empty()){
-                            facesMap[name] = currentFeature.clone()
-                        }else{
-                            PrintLogs.printInfo(" currentFeature is empty for "+name)
+                        currentFeature?.empty()?.let {
+                            if(!it){
+                                facesMap[name] = currentFeature.clone()
+                            }else{
+                                PrintLogs.printInfo(" currentFeature is empty for "+name)
+                            }
                         }
-
-
                     }
                 }
             }else{

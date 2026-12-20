@@ -54,6 +54,7 @@ android {
 }
 
 dependencies {
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.camera.lifecycle)
@@ -81,10 +82,16 @@ dependencies {
     implementation("com.google.dagger:hilt-android:2.60.1")
     ksp("com.google.dagger:hilt-compiler:2.60.1")
 
- //   annotationProcessor("androidx.room:room-compiler:2.8.5")
     //    Inject ViewModel objects with Hilt
     implementation("androidx.hilt:hilt-navigation-compose:1.4.0")
 
+    implementation("com.google.code.gson:gson:2.15.0")
+
+    // Room
+    val roomVersion = "2.8.5" // Or keep "2.6.1" if you aren't upgrading yet
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    ksp("androidx.room:room-compiler:$roomVersion")
 
     // ViewModel
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0")

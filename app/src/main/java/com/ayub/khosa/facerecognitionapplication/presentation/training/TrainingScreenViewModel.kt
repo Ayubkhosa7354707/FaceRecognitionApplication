@@ -23,6 +23,9 @@ class TrainingScreenViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
+    init {
+        PrintLogs.printD("******** TrainingScreenViewModel ********")
+    }
     private val _uiState = MutableStateFlow(ImageUiState())
     val uiState: StateFlow<ImageUiState> = _uiState.asStateFlow()
 
