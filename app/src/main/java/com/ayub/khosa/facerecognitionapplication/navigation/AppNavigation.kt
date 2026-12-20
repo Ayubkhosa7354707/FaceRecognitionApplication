@@ -33,7 +33,7 @@ fun AppNavigation(modifier: Modifier, cameraExecutor: ExecutorService) {
                 SplashScreen(
                     modifier,
                     onNavigateToSelection = {
-
+                        navHostController.popBackStack()
                         navHostController.navigate(AppRoutes.Selection.fullRoute)
 
                     })
@@ -43,27 +43,21 @@ fun AppNavigation(modifier: Modifier, cameraExecutor: ExecutorService) {
                     modifier,
                     onNavigateToTraning = { navHostController.navigate(AppRoutes.Traning.fullRoute) },
                     onNavigateToRecognation = {
-                        navHostController.navigate(AppRoutes.Recognation.fullRoute) {
-                            // Safely pop the back stack
-                            navHostController.popBackStack()
-                        }
+                        navHostController.navigate(AppRoutes.Recognation.fullRoute)
                     },
                 )
             }
             composable(AppRoutes.Traning.fullRoute) {
                 TrainingScreen(modifier, onNavigateToRecognation = {
-                    navHostController.navigate(AppRoutes.Recognation.fullRoute) {
-                        // Safely pop the back stack
-                        navHostController.popBackStack()
-                    }
+                    navHostController.popBackStack()
+                    navHostController.navigate(AppRoutes.Recognation.fullRoute)
                 },onNavigateBack = {
                     // Safely pop the back stack
                     navHostController.popBackStack()
                 }, cameraExecutor = cameraExecutor)
             }
             composable(AppRoutes.Recognation.fullRoute) {
-                RecognationScreen(modifier  ,onNavigateBack = {
-                    // Safely pop the back stack
+                RecognationScreen(modifier  ,onNavigateBack = { 
                     navHostController.popBackStack()
                 }, cameraExecutor = cameraExecutor)
             }

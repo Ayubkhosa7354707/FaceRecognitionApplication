@@ -8,11 +8,10 @@ import com.ayub.khosa.facerecognitionapplication.domain.repository.UserRepositor
 import com.ayub.khosa.facerecognitionapplication.domain.usecases.AuthUseCases
 import com.ayub.khosa.facerecognitionapplication.domain.usecases.DeleteMessageToFirebase
 import com.ayub.khosa.facerecognitionapplication.domain.usecases.GetAllMessageToFirebase
-import com.ayub.khosa.facerecognitionapplication.domain.usecases.InsertMessageToFirebase
-import com.ayub.khosa.facerecognitionapplication.domain.usecases.UpdateMessageToFirebase
 import com.ayub.khosa.facerecognitionapplication.data.local.UserDao
 import com.ayub.khosa.facerecognitionapplication.data.local.UserDatabase
 import com.ayub.khosa.facerecognitionapplication.data.repository.UserRepositoryImpl
+import com.ayub.khosa.facerecognitionapplication.domain.usecases.UpsertMessageToFirebase
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.Module
@@ -53,10 +52,9 @@ object AppModule {
     @Singleton
     fun provideAuthUseCases(repository: UserRepository): AuthUseCases {
         return AuthUseCases(
-            insertMessageToFirebase = InsertMessageToFirebase(repository),
-            updateMessageToFirebase = UpdateMessageToFirebase(repository),
             deleteMessageToFirebase = DeleteMessageToFirebase(repository),
-            getAllMessageToFirebase = GetAllMessageToFirebase(repository)
+            getAllMessageToFirebase = GetAllMessageToFirebase(repository),
+            upsertMessageToFirebase = UpsertMessageToFirebase(repository),
         )
     }
 

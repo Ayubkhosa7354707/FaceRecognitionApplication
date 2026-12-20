@@ -10,7 +10,6 @@ import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.lifecycle.awaitInstance
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.LifecycleOwner
 import com.ayub.khosa.facerecognitionapplication.presentation.training.analyser.MyImageAnalyzer
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
@@ -58,11 +56,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.viewModelScope
-import com.ayub.khosa.facerecognitionapplication.utils.showToast
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import org.opencv.core.Mat
 
 @Composable
 fun TrainingScreen(
@@ -85,10 +79,15 @@ fun TrainingScreen(
 
 
     val faceDetector = remember { OpenCvUtils.initFaceDetector(context) }
+    val recognizer = remember { OpenCvUtils.initRecognizerSF(context) }
 
-    var cropedimageBmp: Bitmap? by remember { mutableStateOf<Bitmap?>(null) }
+
+    var cropedfaceimageBmp: Bitmap? by remember { mutableStateOf<Bitmap?>(null) }
+
+    var faceFeature: Mat? by remember { mutableStateOf<Mat?>(null) }
     val usernameState = rememberTextFieldState()
     var showDialog by remember { mutableStateOf(false) }
+    var saveit by remember { mutableStateOf(false) }
 
     fun unbindCameraProvider() {
         PrintLogs.printInfo("TraningScreen unbindCameraProvider")
@@ -115,16 +114,25 @@ fun TrainingScreen(
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
             .also { analysis ->
-                analysis.setAnalyzer(
-                    cameraExecutor,
-                    MyImageAnalyzer(faceDetector) { bitmap, save ->
-                        viewModel.setBitmap(bitmap)
-                        if (save) {
-                            cropedimageBmp = bitmap
-                        } else {
+                if (faceDetector != null && recognizer != null) {
+                    analysis.setAnalyzer(
+                        cameraExecutor,
+                        MyImageAnalyzer(
+                            faceDetector,
+                            recognizer
+                        ) { bitmap, cropedImage, currentFeature, save ->
+                            saveit = save
+
+                            if (!showDialog) {
+                                viewModel.setBitmap(bitmap)
+                                if (saveit) {
+                                    cropedfaceimageBmp = cropedImage
+                                    faceFeature = currentFeature
+                                }
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
 
 
@@ -165,9 +173,7 @@ fun TrainingScreen(
             rebindCameraProvider()
             linearZoom = 0.001F
         }, cameraExecutor)
-
         onDispose {
-
             unbindCameraProvider()
         }
     }
@@ -242,26 +248,28 @@ fun TrainingScreen(
                     }
 
 
-                    if (cropedimageBmp != null) {
-                        OutlinedButton(
-                            shape = RectangleShape,
-                            onClick = {
-                                //  navController.navigate(AppRoutes.Traning.fullRoute)
-                                showDialog = true
+                    if (cropedfaceimageBmp != null) {
 
-                            },
-                            modifier = Modifier.width(200.dp),
-                        ) {
-                            Text(
-                                text = "Next",
-                                style = TextStyle(
-                                    color = Color.Blue,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Light,
-                                    fontFamily = FontFamily.Serif
-                                ),
-                            )
+                        if (saveit) {
+                            OutlinedButton(
+                                shape = RectangleShape,
+                                onClick = {
+                                    showDialog = true
+                                },
+                                modifier = Modifier.width(200.dp),
+                            ) {
+                                Text(
+                                    text = "Next",
+                                    style = TextStyle(
+                                        color = Color.Blue,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Light,
+                                        fontFamily = FontFamily.Serif
+                                    ),
+                                )
+                            }
                         }
+
                     }
                 }
             }
@@ -269,7 +277,6 @@ fun TrainingScreen(
 
 
         if (showDialog) {
-
 
             Dialog(
                 onDismissRequest = { showDialog = false },
@@ -296,9 +303,10 @@ fun TrainingScreen(
                             style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        cropedimageBmp?.let {
+                        cropedfaceimageBmp?.let {
+
                             Image(
-                                bitmap = cropedimageBmp!!.asImageBitmap(),
+                                bitmap = cropedfaceimageBmp!!.asImageBitmap(),
                                 "bitmap ",
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -322,28 +330,18 @@ fun TrainingScreen(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Button(onClick = {
-
                                 PrintLogs.printInfo("username -> ${usernameState.text}")
-                                PrintLogs.printInfo("bitmap ->  " + cropedimageBmp?.width + " " + cropedimageBmp?.height)
-                                viewModel.saveImage(cropedimageBmp!!, usernameState.text)
-
-                                if (uiState.filepath.isNotEmpty()) {
-                                    PrintLogs.printInfo("filepath -> " + uiState.filepath)
-                                }
-                                if (uiState.fileName.isNotEmpty()) {
-                                    PrintLogs.printInfo("fileName -> " + uiState.fileName)
-                                }
-                                if (uiState.filepath.isNotEmpty() && uiState.fileName.isNotEmpty()) {
-
-
-                                    showToast(
-                                        context,
-                                        "Name -> " + uiState.fileName + " file -> " + uiState.filepath
+                                PrintLogs.printInfo("bitmap ->  " + cropedfaceimageBmp?.width + " " + cropedfaceimageBmp?.height)
+                                if (saveit) {
+                                    viewModel.saveImage(
+                                        cropedfaceimageBmp!!, usernameState.text,
+                                        faceFeature!!
                                     )
-                                    onNavigateToRecognation()
+                                } else {
+                                    viewModel.setToast("Can not save faceFeature is null")
                                 }
-
-
+                                showDialog = false
+                                onNavigateToRecognation()
                             }) {
                                 Text("Confirm")
                             }

@@ -4,28 +4,30 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ayub.khosa.facerecognitionapplication.domain.model.User
+import com.ayub.khosa.facerecognitionapplication.domain.usecases.AuthUseCases
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
+import com.ayub.khosa.facerecognitionapplication.utils.bitmaptofaceFeature
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.FileOutputStream
+import org.opencv.core.Mat
 
 @HiltViewModel
 class TrainingScreenViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val authUseCases: AuthUseCases
 ) : ViewModel() {
 
     init {
         PrintLogs.printD("******** TrainingScreenViewModel ********")
     }
+
     private val _uiState = MutableStateFlow(ImageUiState())
     val uiState: StateFlow<ImageUiState> = _uiState.asStateFlow()
 
@@ -34,7 +36,6 @@ class TrainingScreenViewModel @Inject constructor(
         _uiState.update { it.copy(bitmap = bitmap, isLoading = false) }
     }
 
-
     fun setToast(string: String) {
         _uiState.update { it.copy(toastMessage = string) }
     }
@@ -42,51 +43,15 @@ class TrainingScreenViewModel @Inject constructor(
     fun setLoading(isloading: Boolean) {
         _uiState.update { it.copy(isLoading = isloading) }
     }
-
-    fun setFilename(string: String) {
-        _uiState.update { it.copy(fileName = string) }
+    fun saveImage(cropedimageBmp: Bitmap, text: CharSequence, faceFeature: Mat) = viewModelScope.launch {
+      //  val facefeature = bitmaptofaceFeature(context, cropedimageBmp)
+        authUseCases.upsertMessageToFirebase(User(name = text.toString(), facesMat = faceFeature))
     }
-    fun setFilepath(string: String) {
-        _uiState.update { it.copy(filepath = string) }
-    }
-
-    fun saveImage(cropedimageBmp: Bitmap, text: CharSequence) = viewModelScope.launch {
-           val file: File? =  saveBitmapToInternalStorage(context, cropedimageBmp, text.toString())
-
-        setFilename(text.toString())
-        setFilepath(""+file?.absolutePath)
-        }
-
-
-    suspend fun saveBitmapToInternalStorage(
-        context: Context,
-        bitmap: Bitmap,
-        fileName: String = "img_${System.currentTimeMillis()}.jpg"
-    ): File? = withContext(Dispatchers.IO) {
-        try {
-            val directory = File(context.filesDir, "images").apply {
-                if (!exists()) mkdirs()
-            }
-            val file = File(directory, fileName)
-
-            FileOutputStream(file).use { outputStream ->
-                // Use JPEG (quality 85-95) for photos, or PNG (quality 100) for lossless/transparency
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, outputStream)
-            }
-            file // Access file.absolutePath to save in Room or reload later
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
-        }
-    }
-
 }
 
 data class ImageUiState(
     val bitmap: Bitmap? = null,
     val toastMessage: String = "",
-    val isLoading: Boolean = false,
-    val fileName: String= "",
-    val filepath:String= "",
+    val isLoading: Boolean = false
 
 )

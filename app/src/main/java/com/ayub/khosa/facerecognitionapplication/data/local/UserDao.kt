@@ -10,6 +10,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import com.ayub.khosa.facerecognitionapplication.domain.model.User
 import kotlinx.coroutines.flow.Flow
 
@@ -18,12 +19,11 @@ interface UserDao {
     @Query("SELECT * FROM users")
     fun getAllUsers(): Flow<List<User>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertUser(user: User)
 
-    @Update
-    suspend fun updateUser(user: User)
+    @Upsert
+    suspend fun upsertUser(user: User)
 
+ 
     @Delete
     suspend fun deleteUser(user: User)
 }

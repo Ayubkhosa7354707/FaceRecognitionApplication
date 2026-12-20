@@ -259,13 +259,13 @@ object OpenCvUtils {
         bgrFrame: Mat,
         detector: FaceDetectorYN,
         recognizer: FaceRecognizerSF
-    ): Mat? {
+    ): Mat {
         PrintLogs.printInfo(" extractFaceFeature bgrFrame to face feature")
         detector.inputSize = bgrFrame.size()
         val faces = Mat()
         detector.detect(bgrFrame, faces)
 
-        if (faces.rows() <= 0) return null
+        if (faces.rows() <= 0) return Mat()
 
         // Align and crop the first detected face
         val alignedFace = Mat()
@@ -276,7 +276,7 @@ object OpenCvUtils {
         recognizer.feature(alignedFace, feature)
 
         // Clone to ensure continuous memory before returning
-        return feature.clone()
+        return feature
     }
 
     /**
@@ -307,9 +307,11 @@ object OpenCvUtils {
         val matrix = Matrix().apply {
             postRotate(rotationDegrees.toFloat())
         }
-        return Bitmap.createBitmap(
+        val rotatedBitmap = Bitmap.createBitmap(
             bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true
         )
+        bitmap.recycle()
+        return rotatedBitmap
     }
 
 
@@ -328,11 +330,8 @@ object OpenCvUtils {
 
         PrintLogs.printInfo("Extract128Dfeature  - bgrMat  -> " + bgrMat.width() + " " + bgrMat.height())
 
-
-
-
         currentFeature = extractFaceFeature(bgrMat, detector = faceDetector, facerecognizer)
-        val faces = Mat()
+//        val faces = Mat()
 //        faceDetector?.detect(bgrMat, faces)
 //        for (i in 0 until faces.rows()) {
 //
@@ -404,4 +403,7 @@ object OpenCvUtils {
             Imgproc.LINE_AA // Anti-aliased for smoother edges
         )
     }
+
+
+
 }

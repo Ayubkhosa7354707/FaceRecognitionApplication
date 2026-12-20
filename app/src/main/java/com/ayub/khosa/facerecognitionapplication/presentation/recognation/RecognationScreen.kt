@@ -64,7 +64,6 @@ fun RecognationScreen(
 
     val detector = remember { OpenCvUtils.initFaceDetector(context) }
     val recognizer = remember { OpenCvUtils.initRecognizerSF(context) }
-//    var matchedName: String? by remember { mutableStateOf("Scanning...") }
 
 
     var registeredFaces = uiState.facesMap
@@ -99,23 +98,18 @@ fun RecognationScreen(
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
             .also { analysis ->
-                analysis.setAnalyzer(
-                    cameraExecutor, SFaceAnalyzer(
-                        detector!!,
-                        facerecognizer = recognizer!!,
-                        faceregisteredFaces = registeredFaces
-                    ) {   bitmap ->
-                        viewModel.setBitmap(bitmap)
-//                        matchedName = name
-//                        PrintLogs.printInfo(
-//                            "recognizedUser: " + "$name (${
-//                                String.format(
-//                                    "%.2f",
-//                                    score
-//                                )
-//                            })"
-//                        )
-                    })
+                if (detector != null && recognizer != null) {
+                    analysis.setAnalyzer(
+                        cameraExecutor, SFaceAnalyzer(
+                            detector,
+                            facerecognizer = recognizer,
+                            faceregisteredFaces = registeredFaces
+                        ) {   bitmap ->
+                            viewModel.setBitmap(bitmap)
+                        })
+                } else {
+                    PrintLogs.printE("FaceDetector or FaceRecognizer is null in RecognationScreen")
+                }
             }
 
 
@@ -145,14 +139,13 @@ fun RecognationScreen(
             }
         }
     }
-//    LaunchedEffect(lifecycleOwner) {
-//        delay(500)
-//        cameraProviderFuture.addListener({
-//            cameraProvider = cameraProviderFuture.get()
-//            rebindCameraProvider()
-//            linearZoom = 0.001F
-//        }, cameraExecutor)
-//    }
+    LaunchedEffect(lifecycleOwner) {
+        cameraProviderFuture.addListener({
+            cameraProvider = cameraProviderFuture.get()
+            rebindCameraProvider()
+            linearZoom = 0.001F
+        }, cameraExecutor)
+    }
     // Clean up executor when screen leaves composition
     DisposableEffect(lifecycleOwner) {
         cameraProviderFuture.addListener({
@@ -164,10 +157,6 @@ fun RecognationScreen(
             unbindCameraProvider()
         }
     }
-
-
-
-
     LaunchedEffect(lensFacing) {
         rebindCameraProvider()
     }

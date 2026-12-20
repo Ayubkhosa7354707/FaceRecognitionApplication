@@ -25,15 +25,14 @@ class SFaceAnalyzer(
     private val cosineThreshold = 0.363 // Official OpenCV SFace cosine threshold
 
     override fun analyze(imageProxy: ImageProxy) {
-        val bitmap = imageProxy.toRotatedBitmap()
-//        val bitmap = imageProxy.toBitmap() // Requires CameraX 1.3+
+        var bitmap: Bitmap? = null
         val rgbaMat = Mat()
+        val bgr = Mat()
+        val bgrScaled = Mat()
+        val faces = Mat()
         try {
-
+            bitmap = imageProxy.toRotatedBitmap()
             Utils.bitmapToMat(bitmap, rgbaMat)
-            val bgr = Mat()
-            val bgrScaled = Mat()
-            val faces = Mat()
 
             val tempSize = Size(
                 (rgbaMat.cols() / OpenCvUtils.SCALE).roundToInt().toDouble(),
@@ -113,7 +112,6 @@ class SFaceAnalyzer(
                     }
                     alignedFace.release()
                     currentFeature.release()
-                    alignedFace.release()
                     faceRow.release()
 
                 }
@@ -160,19 +158,17 @@ class SFaceAnalyzer(
                 onMatchFound(outputBitmap)
             }
             emptyNames.clear()
-            faces.release()
-            bgrScaled.release()
-            bgr.release()
         } catch (e: Exception) {
             PrintLogs.printE("Exception  analyzer sface   --- " + e.message)
             e.printStackTrace()
 
         } finally {
+            faces.release()
+            bgrScaled.release()
+            bgr.release()
             rgbaMat.release()
-
+            bitmap?.recycle()
             imageProxy.close()
-
-
         }
     }
 

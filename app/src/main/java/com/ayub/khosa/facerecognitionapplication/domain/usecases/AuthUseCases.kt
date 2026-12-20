@@ -1,8 +1,8 @@
 package com.ayub.khosa.facerecognitionapplication.domain.usecases
 
 data class AuthUseCases(
-    val insertMessageToFirebase: InsertMessageToFirebase,
-    val updateMessageToFirebase: UpdateMessageToFirebase,
+
+    val upsertMessageToFirebase: UpsertMessageToFirebase,
     val deleteMessageToFirebase: DeleteMessageToFirebase,
     val getAllMessageToFirebase: GetAllMessageToFirebase,
 )

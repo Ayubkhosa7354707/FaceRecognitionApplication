@@ -1,7 +1,6 @@
 package com.ayub.khosa.facerecognitionapplication.presentation.training.analyser
 
 import android.graphics.Bitmap
-import android.graphics.Matrix
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
@@ -15,30 +14,32 @@ import org.opencv.core.Rect
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import org.opencv.objdetect.FaceDetectorYN
+import org.opencv.objdetect.FaceRecognizerSF
 import kotlin.math.roundToInt
 
 
 class MyImageAnalyzer(
-    private val faceDetector: FaceDetectorYN?,
-    private val onFinalBitmapReady: (bitmap:Bitmap ,save : Boolean) -> Unit
+    private val faceDetector: FaceDetectorYN,
+    private val facerecognizer: FaceRecognizerSF,
+    private val onFinalBitmapReady: (bitmap: Bitmap, onefaceBitmap: Bitmap, faceFeature: Mat, save: Boolean) -> Unit
 ) : ImageAnalysis.Analyzer {
 
 
     override fun analyze(image: ImageProxy) {
+        var bitmap: Bitmap? = null
+        val rgba = Mat()
+        val bgr = Mat()
+        val bgrScaled = Mat()
+        val faces = Mat()
         try {
-
-            val bitmap = image.toRotatedBitmap()
-            val rgba = Mat()
+            bitmap = image.toRotatedBitmap()
             Utils.bitmapToMat(bitmap, rgba)
-            val bgr = Mat()
-            val bgrScaled = Mat()
-            val faces = Mat()
 
             val tempSize = Size(
                 (rgba.cols() / OpenCvUtils.SCALE).roundToInt().toDouble(),
                 (rgba.rows() / OpenCvUtils.SCALE).roundToInt().toDouble()
             )
-            faceDetector?.inputSize = tempSize
+            faceDetector.inputSize = tempSize
             // 4. faceDetector need's images in BGR
             Imgproc.cvtColor(rgba, bgr, Imgproc.COLOR_RGBA2BGR)
             // 5. downscale the BRG image
@@ -48,45 +49,57 @@ class MyImageAnalyzer(
                 )
             )
             // 6. detect faces, the result will be in "faces" variable
-            faceDetector?.detect(bgrScaled, faces)
+            faceDetector.detect(bgrScaled, faces)
 
-
-            bgrScaled.release()
-            bgr.release()
             PrintLogs.printInfo("faces -> " + faces.rows() + " x " + faces.cols())
 
             visualize(rgba, faces)
+            var saveit: Boolean = false
+            var onefaceBitmap = Bitmap.createBitmap(
+                rgba.cols(),
+                rgba.rows(),
+                Bitmap.Config.ARGB_8888
+            )
+
+            val faceFeature = Mat()
 
             if (faces.rows() == 1) {
-                val faceData = FloatArray(faces.cols() * faces.channels())
-                for (i in 0 until faces.rows()) {
-                    faces[i, 0, faceData]
-                    PrintLogs.printInfo(
-                        "Detected face (" + faceData[0] + ", " + faceData[1] + ", " +
-                                faceData[2] + ", " + faceData[3] + ") -- " + faceData.size
-                    )
 
-                    val rect = Rect(
-                        (SCALE * faceData[0]).roundToInt(),
-                        (SCALE * faceData[1]).roundToInt(),
-                        (SCALE * faceData[2]).roundToInt(),
-                        (SCALE * faceData[3]).roundToInt()
-                    )
-                    var one_face = Mat()
-                    one_face = OpenCvUtils.cropMat(rgba, rect.x, rect.y, rect.width, rect.height)
-                    val outputBitmap = Bitmap.createBitmap(
-                        one_face.cols(),
-                        one_face.rows(),
-                        Bitmap.Config.ARGB_8888
-                    )
-                    Utils.matToBitmap(one_face, outputBitmap)
-                    one_face.release()
-                    rgba.release()
-                    faces.release()
-                    onFinalBitmapReady(outputBitmap,true)
+
+                val faceRow = faces.row(0)
+                // 3. Align and crop face using landmarks from YuNet
+                val alignedFace = Mat()
+                facerecognizer.alignCrop(bgrScaled, faceRow, alignedFace)
+                // 4. Extract 128-D feature embedding
+                facerecognizer.feature(alignedFace, faceFeature)
+
+                if (!faceFeature.empty()) {
+                    saveit = true
                 }
-            }
+                alignedFace.release()
+                faceRow.release()
+                val faceData = FloatArray(faces.cols() * faces.channels())
+                faces[0, 0, faceData]
+                PrintLogs.printInfo(
+                    "Detected face (" + faceData[0] + ", " + faceData[1] + ", " +
+                            faceData[2] + ", " + faceData[3] + ") -- " + faceData.size
+                )
 
+                val rect = Rect(
+                    (SCALE * faceData[0]).roundToInt(),
+                    (SCALE * faceData[1]).roundToInt(),
+                    (SCALE * faceData[2]).roundToInt(),
+                    (SCALE * faceData[3]).roundToInt()
+                )
+                val one_face = OpenCvUtils.cropMat(rgba, rect.x, rect.y, rect.width, rect.height)
+                onefaceBitmap = Bitmap.createBitmap(
+                    one_face.cols(),
+                    one_face.rows(),
+                    Bitmap.Config.ARGB_8888
+                )
+                Utils.matToBitmap(one_face, onefaceBitmap)
+                one_face.release()
+            }
 
             val outputBitmap = Bitmap.createBitmap(
                 rgba.cols(),
@@ -94,23 +107,21 @@ class MyImageAnalyzer(
                 Bitmap.Config.ARGB_8888
             )
             Utils.matToBitmap(rgba, outputBitmap)
+            onFinalBitmapReady(outputBitmap, onefaceBitmap, faceFeature, saveit)
 
-            rgba.release()
-            faces.release()
-            onFinalBitmapReady(outputBitmap,false)
-
+        } catch (e: Exception) {
+            PrintLogs.printE("Exception analyzer myimage --- " + e.message)
+            e.printStackTrace()
         } finally {
+            faces.release()
+            bgrScaled.release()
+            bgr.release()
+            rgba.release()
+            bitmap?.recycle()
             // Always close the ImageProxy so CameraX can deliver the next frame
             image.close()
         }
-
     }
-
-
-
-
-
-
 
 
 }
