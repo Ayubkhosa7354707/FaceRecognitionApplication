@@ -38,7 +38,6 @@ class SelectionScreenViewModel @Inject constructor(
         LoadRegisteredFaces()
     }
 
-
     fun LoadRegisteredFaces() = viewModelScope.launch {
         loadregisteredfaces()
     }

@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import javax.inject.Inject
 import kotlin.io.nameWithoutExtension
 
@@ -72,7 +74,7 @@ class SettingScreenViewModel @Inject constructor(
 
 
 
-    private fun  loadregisteredfaces()= viewModelScope.launch(Dispatchers.IO) {
+    fun  loadregisteredfaces()= viewModelScope.launch(Dispatchers.IO) {
         try {
 
             val tempuserslist: MutableList<UserImage> = mutableListOf<UserImage>()
@@ -109,6 +111,30 @@ class SettingScreenViewModel @Inject constructor(
             e.printStackTrace()
             PrintLogs.printE("loadregisteredfaces Exception " + e.message)
 
+        }
+    }
+
+    fun deleteimagefile(fileName: String) = viewModelScope.launch(Dispatchers.IO) {
+
+        deleteBitmapToInternalStorage(context, fileName)
+    }
+
+
+    suspend private fun deleteBitmapToInternalStorage(
+        context: Context,
+        fileName: String
+    ) = withContext(Dispatchers.IO) {
+        try {
+            val directory = File(context.filesDir, "images").apply {
+                if (!exists()) mkdirs()
+            }
+            val file = File(directory, fileName + ".jpg")
+              // Access file.absolutePath to save in Room or reload later
+            file.delete()
+            setToast("Image deleted successfully")
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
         }
     }
 
