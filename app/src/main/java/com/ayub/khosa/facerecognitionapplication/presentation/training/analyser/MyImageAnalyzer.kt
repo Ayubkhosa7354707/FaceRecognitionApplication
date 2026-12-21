@@ -4,13 +4,13 @@ import android.graphics.Bitmap
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
-import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.SCALE
+import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.extractFaceFeature
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.toRotatedBitmap
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.visualize
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
+import com.ayub.khosa.facerecognitionapplication.utils.bitmaptofaceFeature
 import org.opencv.android.Utils
 import org.opencv.core.Mat
-import org.opencv.core.Rect
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import org.opencv.objdetect.FaceDetectorYN
@@ -20,8 +20,8 @@ import kotlin.math.roundToInt
 
 class MyImageAnalyzer(
     private val faceDetector: FaceDetectorYN,
-    private val facerecognizer: FaceRecognizerSF,
-    private val onFinalBitmapReady: (bitmap: Bitmap, onefaceBitmap: Bitmap, faceFeature: Mat, save: Boolean) -> Unit
+    private val recognizer: FaceRecognizerSF,
+    private val onFinalBitmapReady: (bitmap: Bitmap, faceFeature: Mat, save: Boolean) -> Unit
 ) : ImageAnalysis.Analyzer {
 
 
@@ -54,52 +54,9 @@ class MyImageAnalyzer(
             PrintLogs.printInfo("faces -> " + faces.rows() + " x " + faces.cols())
 
             visualize(rgba, faces)
-            var saveit: Boolean = false
-            var onefaceBitmap = Bitmap.createBitmap(
-                rgba.cols(),
-                rgba.rows(),
-                Bitmap.Config.ARGB_8888
-            )
 
-            val faceFeature = Mat()
+            val currentFeature = extractFaceFeature(bgrScaled, faceDetector, recognizer)
 
-            if (faces.rows() == 1) {
-
-
-                val faceRow = faces.row(0)
-                // 3. Align and crop face using landmarks from YuNet
-                val alignedFace = Mat()
-                facerecognizer.alignCrop(bgrScaled, faceRow, alignedFace)
-                // 4. Extract 128-D feature embedding
-                facerecognizer.feature(alignedFace, faceFeature)
-
-                if (!faceFeature.empty()) {
-                    saveit = true
-                }
-                alignedFace.release()
-                faceRow.release()
-                val faceData = FloatArray(faces.cols() * faces.channels())
-                faces[0, 0, faceData]
-                PrintLogs.printInfo(
-                    "Detected face (" + faceData[0] + ", " + faceData[1] + ", " +
-                            faceData[2] + ", " + faceData[3] + ") -- " + faceData.size
-                )
-
-                val rect = Rect(
-                    (SCALE * faceData[0]).roundToInt(),
-                    (SCALE * faceData[1]).roundToInt(),
-                    (SCALE * faceData[2]).roundToInt(),
-                    (SCALE * faceData[3]).roundToInt()
-                )
-                val one_face = OpenCvUtils.cropMat(rgba, rect.x, rect.y, rect.width, rect.height)
-                onefaceBitmap = Bitmap.createBitmap(
-                    one_face.cols(),
-                    one_face.rows(),
-                    Bitmap.Config.ARGB_8888
-                )
-                Utils.matToBitmap(one_face, onefaceBitmap)
-                one_face.release()
-            }
 
             val outputBitmap = Bitmap.createBitmap(
                 rgba.cols(),
@@ -107,7 +64,7 @@ class MyImageAnalyzer(
                 Bitmap.Config.ARGB_8888
             )
             Utils.matToBitmap(rgba, outputBitmap)
-            onFinalBitmapReady(outputBitmap, onefaceBitmap, faceFeature, saveit)
+            onFinalBitmapReady(outputBitmap, currentFeature, faces.rows() == 1)
 
         } catch (e: Exception) {
             PrintLogs.printE("Exception analyzer myimage --- " + e.message)

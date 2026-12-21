@@ -81,11 +81,8 @@ fun TrainingScreen(
 
     val faceDetector = remember { OpenCvUtils.initFaceDetector(context) }
     val recognizer = remember { OpenCvUtils.initRecognizerSF(context) }
-
-
     var cropedfaceimageBmp: Bitmap? by remember { mutableStateOf<Bitmap?>(null) }
-
-    var faceFeature: Mat? by remember { mutableStateOf<Mat?>(null) }
+    var faceFeature: Mat by remember { mutableStateOf<Mat>(Mat()) }
     val usernameState = rememberTextFieldState()
     var showDialog by remember { mutableStateOf(false) }
     var saveit by remember { mutableStateOf(false) }
@@ -115,21 +112,18 @@ fun TrainingScreen(
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
             .also { analysis ->
-                if (faceDetector != null && recognizer != null) {
+                if ((faceDetector != null) && (recognizer != null)) {
                     analysis.setAnalyzer(
                         cameraExecutor,
                         MyImageAnalyzer(
-                            faceDetector,
-                            recognizer
-                        ) { bitmap, cropedImage, currentFeature, save ->
-                            saveit = save
+                            faceDetector ,recognizer,
+                        ) { bitmap, cfaceFeature ,save ->
 
                             if (!showDialog) {
+                                saveit = save
                                 viewModel.setBitmap(bitmap)
-                                if (saveit) {
-                                    cropedfaceimageBmp = cropedImage
-                                    faceFeature = currentFeature
-                                }
+                                cropedfaceimageBmp = bitmap
+                                faceFeature = cfaceFeature
                             }
                         }
                     )
@@ -252,7 +246,6 @@ fun TrainingScreen(
 
 
                     if (cropedfaceimageBmp != null) {
-
                         if (saveit) {
                             OutlinedButton(
                                 shape = RectangleShape,
@@ -337,8 +330,7 @@ fun TrainingScreen(
                                 PrintLogs.printInfo("bitmap ->  " + cropedfaceimageBmp?.width + " " + cropedfaceimageBmp?.height)
                                 if (saveit) {
                                     viewModel.saveImage(
-                                        cropedfaceimageBmp!!, usernameState.text as String,
-                                        faceFeature!!
+                                        cropedfaceimageBmp!!, faceFeature ,usernameState.text.toString()
                                     )
                                 } else {
                                     viewModel.setToast("Can not save faceFeature is null")

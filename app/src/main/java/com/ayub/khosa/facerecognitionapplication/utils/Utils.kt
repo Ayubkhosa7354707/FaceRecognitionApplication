@@ -23,11 +23,13 @@ fun bitmaptofaceFeature(context: Context, bitmap: Bitmap): Mat {
     val rgbaMat = Mat()
     try {
         Utils.bitmapToMat(bitmap, rgbaMat)
-        bitmap.recycle()
 
         // 3. Optional: Convert RGBA to BGR (standard format for OpenCV functions like FaceDetectorYN)
         val bgrMat = Mat()
         Imgproc.cvtColor(rgbaMat, bgrMat, Imgproc.COLOR_RGBA2BGR)
+
+
+
         rgbaMat.release()
         val detector = OpenCvUtils.initFaceDetector(context)
         val recognizer = OpenCvUtils.initRecognizerSF(context)
@@ -54,7 +56,9 @@ fun load_raw_alias_faceFeature(context: Context): Mat {
         val bitmap = BitmapFactory.decodeStream(inputStream)
         inputStream.close()
         if (bitmap != null) {
-            bitmaptofaceFeature(context, bitmap)
+            val feature = bitmaptofaceFeature(context, bitmap)
+            bitmap.recycle()
+            feature
         } else {
             PrintLogs.printE("Failed to decode raw alias bitmap")
             Mat()
