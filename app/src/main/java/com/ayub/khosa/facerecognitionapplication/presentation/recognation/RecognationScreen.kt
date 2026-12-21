@@ -24,7 +24,9 @@ import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.lifecycle.awaitInstance
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -66,11 +68,11 @@ fun RecognationScreen(
     val recognizer = remember { OpenCvUtils.initRecognizerSF(context) }
 
 
-    var registeredFaces = uiState.facesMap
+    var registeredFaces = uiState.dbuserslist
 
     PrintLogs.printInfo("registeredFaces size -> " + registeredFaces.size)
-    registeredFaces.forEach {   (name, mat) ->
-            PrintLogs.printInfo("registeredFaces -> name=$name, mat=$mat")
+    registeredFaces.forEach {   user ->
+            PrintLogs.printInfo("registeredFaces -> name=${user.name}, mat=${user.facesMat}")
 
     }
     fun unbindCameraProvider() {
@@ -161,6 +163,10 @@ fun RecognationScreen(
         rebindCameraProvider()
     }
 
+    LaunchedEffect(Unit) {
+        cameraProvider = ProcessCameraProvider.awaitInstance(context)
+        rebindCameraProvider()
+    }
     LaunchedEffect(linearZoom) {
         rebindCameraProvider()
     }
@@ -180,8 +186,6 @@ fun RecognationScreen(
                         .fillMaxHeight()
                 )
             }
-
-
         }
 
         Box(modifier) {
@@ -192,8 +196,6 @@ fun RecognationScreen(
                             linearZoom = newValue
                         }, valueRange = 0f..1f
                     )
-
-
                 }
                 Row(
                     modifier = Modifier,
@@ -225,12 +227,15 @@ fun RecognationScreen(
                             ),
                         )
                     }
-//                    Text(
-//                        text = "  " + matchedName,
-//                        color = if (matchedName != "Unknown" && matchedName != "Scanning...") Color.Red else Color.Blue,
-//                        fontSize = 20.sp,
-//                        fontWeight = FontWeight.Bold
-//                    )
+                    Text(
+                        text = " registeredFaces.size --  " + registeredFaces.size,
+                        color = Color.Red ,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable {
+                            rebindCameraProvider()
+                        }
+                    )
                 }
 
             }

@@ -13,9 +13,12 @@ import javax.inject.Inject
 class UserRepositoryImpl @Inject constructor(private val userDao: UserDao
 ) : UserRepository {
 
-    override suspend fun deleteUserData(user: User) {
-        userDao.deleteUser(user)
+    override suspend fun findUserData(name: String) : User? {
+        return userDao.finduserByname(name)
+    }
 
+    override suspend fun deleteUserData(user: User) {
+        return userDao.deleteUser(user)
     }
 
     override suspend fun getAllUsers(): Flow<List<User>> {

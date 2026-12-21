@@ -10,13 +10,17 @@ import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
 import com.ayub.khosa.facerecognitionapplication.utils.bitmaptofaceFeature
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.opencv.core.Mat
+import java.io.File
+import java.io.FileOutputStream
 
 @HiltViewModel
 class TrainingScreenViewModel @Inject constructor(
@@ -43,9 +47,32 @@ class TrainingScreenViewModel @Inject constructor(
     fun setLoading(isloading: Boolean) {
         _uiState.update { it.copy(isLoading = isloading) }
     }
-    fun saveImage(cropedimageBmp: Bitmap, text: CharSequence, faceFeature: Mat) = viewModelScope.launch {
-      //  val facefeature = bitmaptofaceFeature(context, cropedimageBmp)
-        authUseCases.upsertMessageToFirebase(User(name = text.toString(), facesMat = faceFeature))
+    fun saveImage(cropedimageBmp: Bitmap, name :String , faceFeature: Mat) = viewModelScope.launch {
+        val file: File? =  saveBitmapToInternalStorage(context, cropedimageBmp, name)
+        PrintLogs.printInfo(" Filename "+name +" Filepath"+file?.absolutePath)
+        authUseCases.upsertMessageToFirebase(User(name = name, facesMat = faceFeature))
+
+    }
+    suspend private fun saveBitmapToInternalStorage(
+        context: Context,
+        bitmap: Bitmap,
+        fileName: String
+    ): File? = withContext(Dispatchers.IO) {
+        try {
+            val directory = File(context.filesDir, "images").apply {
+                if (!exists()) mkdirs()
+            }
+            val file = File(directory, fileName+ ".jpg")
+
+            FileOutputStream(file).use { outputStream ->
+                // Use JPEG (quality 85-95) for photos, or PNG (quality 100) for lossless/transparency
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, outputStream)
+            }
+            file // Access file.absolutePath to save in Room or reload later
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
     }
 }
 

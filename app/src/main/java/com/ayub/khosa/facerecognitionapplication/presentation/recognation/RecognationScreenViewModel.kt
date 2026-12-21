@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ayub.khosa.facerecognitionapplication.domain.model.User
 import com.ayub.khosa.facerecognitionapplication.domain.usecases.AuthUseCases
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.Extract128Dfeature
@@ -58,19 +59,12 @@ class RecognationScreenViewModel @Inject constructor(
     }
 
     private fun getAllUsers() = viewModelScope.launch {
-        val facesMap = mutableMapOf<String, Mat>()
         authUseCases.getAllMessageToFirebase().collect { response ->
             response.forEach { user ->
                 PrintLogs.printInfo(" "+user.id+" "+user.name+" "+user.facesMat)
-                if(user.facesMat != null){
-                    facesMap[user.name ] = user.facesMat as Mat
-                }else{
-                    PrintLogs.printInfo(" in db   --- "+user.name+"user.facesMat is null")
-                }
             }
-
-            PrintLogs.printInfo("loadregisteredfaces facesMap size -> " + facesMap.size)
-            _uiState.update { it.copy(facesMap = facesMap) }
+            PrintLogs.printInfo("loadregisteredfaces facesMap size -> " + response.size)
+            _uiState.update { it.copy(dbuserslist = response) }
 
         }
     }
@@ -78,7 +72,7 @@ class RecognationScreenViewModel @Inject constructor(
 }
 
 data class RecognationImageUiState(
-    val facesMap: MutableMap<String, Mat> = mutableMapOf<String, Mat>(),
+    val dbuserslist:  List<User> = emptyList(),
     val bitmap: Bitmap? = null,
     val toastMessage: String = "",
     val isLoading: Boolean = false,

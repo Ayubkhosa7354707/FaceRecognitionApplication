@@ -3,6 +3,7 @@ package com.ayub.khosa.facerecognitionapplication.presentation.recognation.analy
 import android.graphics.Bitmap
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
+import com.ayub.khosa.facerecognitionapplication.domain.model.User
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.toRotatedBitmap
 import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.visualizeandputNames
@@ -19,7 +20,7 @@ import kotlin.math.roundToInt
 class SFaceAnalyzer(
     private val faceDetector: FaceDetectorYN,
     private val facerecognizer: FaceRecognizerSF,
-    private val faceregisteredFaces: MutableMap<String, Mat>,
+    private val faceregisteredFaces: List<User>,
     private val onMatchFound: (bitmap: Bitmap) -> Unit,
 ) : ImageAnalysis.Analyzer {
     private val cosineThreshold = 0.363 // Official OpenCV SFace cosine threshold
@@ -54,7 +55,7 @@ class SFaceAnalyzer(
             val emptyNames = mutableListOf<Namefacetomat>()
 
 
-            if (faces.rows() > 0) {
+            if (faces.rows() >= 0) {
 
                 for (i in 0 until faces.rows()) {
                     // Take the first detected face (row 0)
@@ -70,31 +71,30 @@ class SFaceAnalyzer(
                     facerecognizer.feature(alignedFace, currentFeature)
 
                             // currentFeature ---  1 128 1
-                    faceregisteredFaces.forEach { (name, dbfacemat) ->
+                    PrintLogs.printInfo("  currentFeature ok in Sface analyser ready to match ")
+
+
+                    PrintLogs.printInfo("  faceregisteredFaces  Sface analyser ready to match "+faceregisteredFaces.size)
+                    faceregisteredFaces.forEach { user ->
+
+                        PrintLogs.printInfo("name -> ${user.name} id -> ${user.id}")
                         // 5. Compare against stored embeddings
                         var bestName = "Unknown"
-                        var bestScore = 0.1
+                        var bestScore  :Double = -1.0
 
-
-
-
-                        val facefeature = Mat()
-                        dbfacemat.copyTo(facefeature)
 
                         val score = facerecognizer.match(
                             currentFeature,
-                            facefeature,
+                            user.facesMat,
                             FaceRecognizerSF.FR_COSINE
                         )
-                        PrintLogs.printInfo("name -> $name score -> $score")
+                        PrintLogs.printInfo("name -> ${user.name} facerecognizer match   score -> $score")
 
                         if (score > bestScore) {
                             bestScore = score
-                            bestName = name
+                            bestName = user.name
                         }
 
-
-                        facefeature.release()
 
                         // 3. Align and crop face using landmarks from YuNet
 

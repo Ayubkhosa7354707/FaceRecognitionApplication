@@ -8,7 +8,6 @@ import com.ayub.khosa.facerecognitionapplication.domain.repository.UserRepositor
 class DeleteMessageToFirebase(
     private val repository: UserRepository
 ) {
-
     suspend operator fun invoke(user: User
-    ) = repository.deleteUserData(user = user)
+    ) = repository.deleteUserData(user)
 }

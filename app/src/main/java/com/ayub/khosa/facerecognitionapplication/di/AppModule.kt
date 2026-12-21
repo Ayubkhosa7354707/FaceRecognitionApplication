@@ -11,6 +11,7 @@ import com.ayub.khosa.facerecognitionapplication.domain.usecases.GetAllMessageTo
 import com.ayub.khosa.facerecognitionapplication.data.local.UserDao
 import com.ayub.khosa.facerecognitionapplication.data.local.UserDatabase
 import com.ayub.khosa.facerecognitionapplication.data.repository.UserRepositoryImpl
+import com.ayub.khosa.facerecognitionapplication.domain.usecases.FindMessageToFirebase
 import com.ayub.khosa.facerecognitionapplication.domain.usecases.UpsertMessageToFirebase
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -55,6 +56,7 @@ object AppModule {
             deleteMessageToFirebase = DeleteMessageToFirebase(repository),
             getAllMessageToFirebase = GetAllMessageToFirebase(repository),
             upsertMessageToFirebase = UpsertMessageToFirebase(repository),
+            findMessageToFirebase   = FindMessageToFirebase(repository)
         )
     }
 

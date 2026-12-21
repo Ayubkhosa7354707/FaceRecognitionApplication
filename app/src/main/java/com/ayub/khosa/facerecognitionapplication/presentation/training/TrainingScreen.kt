@@ -10,6 +10,7 @@ import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.lifecycle.awaitInstance
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -166,8 +167,6 @@ fun TrainingScreen(
 
     // Clean up executor when screen leaves composition
     DisposableEffect(lifecycleOwner) {
-
-
         cameraProviderFuture.addListener({
             cameraProvider = cameraProviderFuture.get()
             rebindCameraProvider()
@@ -178,6 +177,10 @@ fun TrainingScreen(
         }
     }
 
+    LaunchedEffect(Unit) {
+        cameraProvider = ProcessCameraProvider.awaitInstance(context)
+        rebindCameraProvider()
+    }
     LaunchedEffect(lensFacing) {
         rebindCameraProvider()
     }
@@ -334,7 +337,7 @@ fun TrainingScreen(
                                 PrintLogs.printInfo("bitmap ->  " + cropedfaceimageBmp?.width + " " + cropedfaceimageBmp?.height)
                                 if (saveit) {
                                     viewModel.saveImage(
-                                        cropedfaceimageBmp!!, usernameState.text,
+                                        cropedfaceimageBmp!!, usernameState.text as String,
                                         faceFeature!!
                                     )
                                 } else {

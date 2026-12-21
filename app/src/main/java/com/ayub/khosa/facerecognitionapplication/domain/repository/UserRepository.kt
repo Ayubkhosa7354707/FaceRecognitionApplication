@@ -12,5 +12,8 @@ interface UserRepository {
     suspend fun getAllUsers(): Flow<List<User>>
     suspend fun upsertUserData(user: User)
 
+
+    suspend fun findUserData(name :String) : User?
+
 }
 

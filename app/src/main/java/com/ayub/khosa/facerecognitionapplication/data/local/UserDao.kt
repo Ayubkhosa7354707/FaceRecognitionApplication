@@ -23,6 +23,8 @@ interface UserDao {
     @Upsert
     suspend fun upsertUser(user: User)
 
+    @Query("SELECT * FROM users WHERE name = :name LIMIT 1")
+    suspend fun finduserByname(name: String): User?
  
     @Delete
     suspend fun deleteUser(user: User)

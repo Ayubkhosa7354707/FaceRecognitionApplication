@@ -24,5 +24,9 @@ sealed class AppRoutes(
         val fullRoute = screen_route + arguments
     }
 
+    object Setting : AppRoutes("/setting", "") {
+        val fullRoute = screen_route + arguments
+    }
+
 
 }
