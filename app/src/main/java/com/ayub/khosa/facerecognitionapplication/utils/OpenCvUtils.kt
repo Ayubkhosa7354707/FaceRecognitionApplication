@@ -296,10 +296,11 @@ object OpenCvUtils {
         return score >= threshold
     }
 
+
+
     fun ImageProxy.toRotatedBitmap(): Bitmap {
         // 1. Convert ImageProxy to Bitmap (supports YUV_420_888 and RGBA_8888)
         val bitmap = this.toBitmap()
-
         // 2. Rotate the Bitmap to match display orientation
         val rotationDegrees = this.imageInfo.rotationDegrees
         if (rotationDegrees == 0) return bitmap

@@ -1,4 +1,4 @@
-package com.ayub.khosa.facerecognitionapplication.presentation.settings
+package com.ayub.khosa.facerecognitionapplication.presentation.settings.facemat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*

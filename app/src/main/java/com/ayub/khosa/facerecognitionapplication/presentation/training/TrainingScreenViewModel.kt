@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ayub.khosa.facerecognitionapplication.domain.model.User
 import com.ayub.khosa.facerecognitionapplication.domain.usecases.AuthUseCases
+import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.toRotatedBitmap
 import com.ayub.khosa.facerecognitionapplication.utils.PrintLogs
 import com.ayub.khosa.facerecognitionapplication.utils.bitmaptofaceFeature
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,6 +19,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.opencv.android.Utils
+import org.opencv.core.Core
 import org.opencv.core.Mat
 import java.io.File
 import java.io.FileOutputStream
@@ -47,12 +50,19 @@ class TrainingScreenViewModel @Inject constructor(
     fun setLoading(isloading: Boolean) {
         _uiState.update { it.copy(isLoading = isloading) }
     }
-    fun saveImage(cropedimageBmp: Bitmap, name :String , faceFeature: Mat) = viewModelScope.launch {
-        val file: File? =  saveBitmapToInternalStorage(context, cropedimageBmp, name)
-        PrintLogs.printInfo(" Filename "+name +" Filepath"+file?.absolutePath)
-        authUseCases.upsertMessageToFirebase(User(name = name, facesMat = faceFeature))
 
+    fun saveImage(cropedimageBmp: Bitmap,faceFeature:Mat, name: String) = viewModelScope.launch {
+        if (faceFeature != null) {
+            PrintLogs.printInfo("TrainingScreenViewModel saveImage faceFeature not null")
+            val file: File? = saveBitmapToInternalStorage(context, cropedimageBmp , name)
+            PrintLogs.printInfo(" Filename " + name + " Filepath" + file?.absolutePath)
+            authUseCases.upsertMessageToFirebase(User(name = name, facesMat = faceFeature))
+            setToast("Image saved successfully")
+        } else {
+            PrintLogs.printInfo("TrainingScreenViewModel saveImage faceFeature null")
+        }
     }
+
     suspend private fun saveBitmapToInternalStorage(
         context: Context,
         bitmap: Bitmap,
@@ -62,7 +72,7 @@ class TrainingScreenViewModel @Inject constructor(
             val directory = File(context.filesDir, "images").apply {
                 if (!exists()) mkdirs()
             }
-            val file = File(directory, fileName+ ".jpg")
+            val file = File(directory, fileName + ".jpg")
 
             FileOutputStream(file).use { outputStream ->
                 // Use JPEG (quality 85-95) for photos, or PNG (quality 100) for lossless/transparency
