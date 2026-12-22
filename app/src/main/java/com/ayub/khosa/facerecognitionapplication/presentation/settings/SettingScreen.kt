@@ -58,7 +58,7 @@ fun SettingScreen(modifier: Modifier, onNavigateBack: () -> Boolean) {
     }
 
     Column(
-        modifier = Modifier.padding(horizontal = 1.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = 1.dp, vertical = 2.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
@@ -102,44 +102,44 @@ fun SettingScreen(modifier: Modifier, onNavigateBack: () -> Boolean) {
                         )
                     }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    OutlinedButton(
-                        shape = RectangleShape,
-                        onClick = {
-                            imagesOrfaceMat = !imagesOrfaceMat
-                        },
-                    ) {
-                        Text(
-                            text = "Images",
-                            style = TextStyle(
-                                color = Color.Blue,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Light,
-                                fontFamily = FontFamily.Serif
-                            ),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    OutlinedButton(
-                        shape = RectangleShape,
-                        onClick = {
-                            imagesOrfaceMat = !imagesOrfaceMat
-                        },
-                    ) {
-                        Text(
-                            text = "Face Feature",
-                            style = TextStyle(
-                                color = Color.Blue,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Light,
-                                fontFamily = FontFamily.Serif
-                            ),
-                        )
-                    }
-                }
+//                Row(
+//                    modifier = Modifier.fillMaxWidth(),
+//                    horizontalArrangement = Arrangement.Center
+//                ) {
+//                    OutlinedButton(
+//                        shape = RectangleShape,
+//                        onClick = {
+//                            imagesOrfaceMat = !imagesOrfaceMat
+//                        },
+//                    ) {
+//                        Text(
+//                            text = "Images",
+//                            style = TextStyle(
+//                                color = Color.Blue,
+//                                fontSize = 18.sp,
+//                                fontWeight = FontWeight.Light,
+//                                fontFamily = FontFamily.Serif
+//                            ),
+//                        )
+//                    }
+//                    Spacer(modifier = Modifier.width(8.dp))
+//                    OutlinedButton(
+//                        shape = RectangleShape,
+//                        onClick = {
+//                            imagesOrfaceMat = !imagesOrfaceMat
+//                        },
+//                    ) {
+//                        Text(
+//                            text = "Face Feature",
+//                            style = TextStyle(
+//                                color = Color.Blue,
+//                                fontSize = 18.sp,
+//                                fontWeight = FontWeight.Light,
+//                                fontFamily = FontFamily.Serif
+//                            ),
+//                        )
+//                    }
+//                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center
@@ -164,6 +164,7 @@ fun SettingScreen(modifier: Modifier, onNavigateBack: () -> Boolean) {
                                 users = usersimageslist,
                                 onUserClick = { user ->
                                        viewModel.deleteimagefile("" + user.name)
+                                    viewModel.deleteuser("" + user.name)
 
                                 },
                                 modifier = modifier

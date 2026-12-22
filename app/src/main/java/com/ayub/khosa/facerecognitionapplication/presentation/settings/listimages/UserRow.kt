@@ -38,6 +38,9 @@ fun UserRow(userImage: UserImage, onClick: () -> Unit) {
             }else{
                 Text(text = "No Image")
             }
+            Text(text = "id in db  "+userImage.userid)
+            Text(text = "fileabsolutePath "+userImage.fileabsolutePath)
+
 
         }
     }
