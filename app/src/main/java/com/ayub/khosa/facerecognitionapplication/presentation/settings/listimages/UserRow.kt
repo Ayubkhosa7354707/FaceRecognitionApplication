@@ -20,8 +20,7 @@ import com.ayub.khosa.facerecognitionapplication.presentation.settings.UserImage
 @Composable
 fun UserRow(userImage: UserImage, onClick: () -> Unit) {
 
-    //  raw commit
-    //  raw commit all ok ok
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
