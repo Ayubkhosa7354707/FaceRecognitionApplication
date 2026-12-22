@@ -1,7 +1,6 @@
 package com.ayub.khosa.facerecognitionapplication.presentation.training
 
 import android.graphics.Bitmap
-import android.util.Size
 import androidx.activity.compose.BackHandler
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -57,7 +56,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.SCALE
+import com.ayub.khosa.facerecognitionapplication.utils.OpenCvUtils.extractFaceFeature
+import org.opencv.android.Utils
 import org.opencv.core.Mat
+import org.opencv.core.Rect
+import org.opencv.imgproc.Imgproc
+import kotlin.math.roundToInt
 
 @Composable
 fun TrainingScreen(
@@ -101,7 +106,7 @@ fun TrainingScreen(
         ).setResolutionStrategy(
             ResolutionStrategy(
 //                android.util.Size(1920, 1080), // Target resolution
-                Size(1280, 720), // Target resolution
+                android.util.Size(1280, 720), // Target resolution
                 ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
             )
         ).build()
@@ -116,14 +121,74 @@ fun TrainingScreen(
                     analysis.setAnalyzer(
                         cameraExecutor,
                         MyImageAnalyzer(
-                            faceDetector ,recognizer,
-                        ) { bitmap, cfaceFeature ,save ->
+                            faceDetector ,
+                        ) { bitmap  ->
 
                             if (!showDialog) {
-                                saveit = save
                                 viewModel.setBitmap(bitmap)
                                 cropedfaceimageBmp = bitmap
-                                faceFeature = cfaceFeature
+
+
+
+                                //// testing
+                                val rgba = Mat()
+                                val bgr = Mat()
+                                val bgrScaled = Mat()
+                                val faces = Mat()
+
+                                Utils.bitmapToMat(cropedfaceimageBmp, rgba)
+                                val tempSize =  org.opencv.core.Size(
+                                    (rgba.cols() / OpenCvUtils.SCALE).roundToInt().toDouble(),
+                                    (rgba.rows() / OpenCvUtils.SCALE).roundToInt().toDouble()
+                                )
+                                faceDetector.inputSize = tempSize
+                                // 4. faceDetector need's images in BGR
+                                Imgproc.cvtColor(rgba, bgr, Imgproc.COLOR_RGBA2BGR)
+                                // 5. downscale the BRG image
+                                Imgproc.resize(
+                                    bgr, bgrScaled, org.opencv.core.Size(
+                                        tempSize.width, tempSize.height
+                                    )
+                                )
+                                // 6. detect faces, the result will be in "faces" variable
+                                faceDetector.detect(bgrScaled, faces)
+                                if(faces.rows() == 1){
+
+                                    val faceData = FloatArray(faces.cols() * faces.channels())
+                                    faces[0, 0, faceData]
+
+                                    PrintLogs.printInfo(
+                                        "Detected face (" + faceData[0] + ", " + faceData[1] + ", " +
+                                                faceData[2] + ", " + faceData[3] + ") -- " + faceData.size
+                                    )
+
+                                    val rect = Rect(
+                                        (SCALE * faceData[0]).roundToInt(),
+                                        (SCALE * faceData[1]).roundToInt(),
+                                        (SCALE * faceData[2]).roundToInt(),
+                                        (SCALE * faceData[3]).roundToInt()
+                                    )
+                                    var one_face = Mat()
+                                    one_face = OpenCvUtils.cropMat(rgba, rect.x, rect.y, rect.width, rect.height)
+                                    val one_face_Bitmap = Bitmap.createBitmap(
+                                        one_face.cols(),
+                                        one_face.rows(),
+                                        Bitmap.Config.ARGB_8888
+                                    )
+                                    Utils.matToBitmap(one_face, one_face_Bitmap)
+
+                                    cropedfaceimageBmp = one_face_Bitmap
+                                    one_face.release()
+
+                                    saveit=true
+                                    val myfaceFeature = extractFaceFeature(bgrScaled, faceDetector, recognizer)
+                                    faceFeature = myfaceFeature
+                                }
+                                rgba.release()
+                                bgr.release()
+                                bgrScaled.release()
+                                faces.release()
+
                             }
                         }
                     )

@@ -20,8 +20,7 @@ import kotlin.math.roundToInt
 
 class MyImageAnalyzer(
     private val faceDetector: FaceDetectorYN,
-    private val recognizer: FaceRecognizerSF,
-    private val onFinalBitmapReady: (bitmap: Bitmap, faceFeature: Mat, save: Boolean) -> Unit
+    private val onFinalBitmapReady: (bitmap: Bitmap  ) -> Unit
 ) : ImageAnalysis.Analyzer {
 
 
@@ -32,9 +31,9 @@ class MyImageAnalyzer(
         val bgrScaled = Mat()
         val faces = Mat()
         try {
-            bitmap = image.toRotatedBitmap()
-            Utils.bitmapToMat(bitmap, rgba)
+             bitmap = image.toRotatedBitmap()
 
+            Utils.bitmapToMat(bitmap, rgba)
             val tempSize = Size(
                 (rgba.cols() / OpenCvUtils.SCALE).roundToInt().toDouble(),
                 (rgba.rows() / OpenCvUtils.SCALE).roundToInt().toDouble()
@@ -55,7 +54,6 @@ class MyImageAnalyzer(
 
             visualize(rgba, faces)
 
-            val currentFeature = extractFaceFeature(bgrScaled, faceDetector, recognizer)
 
 
             val outputBitmap = Bitmap.createBitmap(
@@ -64,7 +62,7 @@ class MyImageAnalyzer(
                 Bitmap.Config.ARGB_8888
             )
             Utils.matToBitmap(rgba, outputBitmap)
-            onFinalBitmapReady(outputBitmap, currentFeature, faces.rows() == 1)
+            onFinalBitmapReady(outputBitmap  )
 
         } catch (e: Exception) {
             PrintLogs.printE("Exception analyzer myimage --- " + e.message)

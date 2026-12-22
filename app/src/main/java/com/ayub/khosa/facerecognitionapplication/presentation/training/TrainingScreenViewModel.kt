@@ -52,13 +52,11 @@ class TrainingScreenViewModel @Inject constructor(
     }
 
     fun saveImage(cropedimageBmp: Bitmap,faceFeature:Mat, name: String) = viewModelScope.launch {
-
         if (faceFeature != null) {
             PrintLogs.printInfo("TrainingScreenViewModel saveImage faceFeature not null")
             val file: File? = saveBitmapToInternalStorage(context, cropedimageBmp , name)
             PrintLogs.printInfo(" Filename " + name + " Filepath" + file?.absolutePath)
             authUseCases.upsertMessageToFirebase(User(name = name, facesMat = faceFeature))
-
             setToast("Image saved successfully")
         } else {
             PrintLogs.printInfo("TrainingScreenViewModel saveImage faceFeature null")
