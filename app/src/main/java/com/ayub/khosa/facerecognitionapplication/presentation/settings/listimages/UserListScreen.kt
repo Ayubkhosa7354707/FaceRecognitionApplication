@@ -22,7 +22,7 @@ fun UserImageListScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(1.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Optional header item

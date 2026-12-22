@@ -19,6 +19,8 @@ import com.ayub.khosa.facerecognitionapplication.presentation.settings.UserImage
 
 @Composable
 fun UserRow(userImage: UserImage, onClick: () -> Unit) {
+
+    //  raw commit
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -38,6 +40,9 @@ fun UserRow(userImage: UserImage, onClick: () -> Unit) {
             }else{
                 Text(text = "No Image")
             }
+            Text(text = "id in db  "+userImage.userid)
+            Text(text = "fileabsolutePath "+userImage.fileabsolutePath)
+
 
         }
     }

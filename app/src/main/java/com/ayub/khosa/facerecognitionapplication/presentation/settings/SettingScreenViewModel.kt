@@ -42,18 +42,17 @@ class SettingScreenViewModel @Inject constructor(
 
     init {
         PrintLogs.printD("******** SettingScreenViewModel ********")
-
         getAllUsers()
         loadregisteredfaces()
     }
 
     fun getAllUsers() {
-     //   val facesMap = mutableMapOf<String, Mat>()
+        //   val facesMap = mutableMapOf<String, Mat>()
         viewModelScope.launch(Dispatchers.IO) {
             authUseCases.getAllMessageToFirebase().collect { response ->
                 PrintLogs.printD("SettingScreenViewModel getAllUsers in db size -- " + response.size)
                 for (user in response) {
-                    PrintLogs.printD("SettingScreenViewModel getAllUsers -> id "+user.id+" Name " + user.name + " facesMat " + user.facesMat)
+                    PrintLogs.printD("SettingScreenViewModel getAllUsers -> id " + user.id + " Name " + user.name + " facesMat " + user.facesMat)
                 }
                 _uiState.update { it.copy(dbuserslist = response) }
             }
@@ -61,11 +60,11 @@ class SettingScreenViewModel @Inject constructor(
     }
 
     fun deleteuser(name: String) = viewModelScope.launch(Dispatchers.IO) {
-        authUseCases.findMessageToFirebase(name = name).let {user->
-            if(user != null){
+        authUseCases.findMessageToFirebase(name = name).let { user ->
+            if (user != null) {
                 authUseCases.deleteMessageToFirebase(user = user)
                 setToast("User deleted successfully")
-            }else{
+            } else {
                 setToast("User not found")
             }
         }
@@ -73,8 +72,7 @@ class SettingScreenViewModel @Inject constructor(
     }
 
 
-
-    fun  loadregisteredfaces()= viewModelScope.launch(Dispatchers.IO) {
+    fun loadregisteredfaces() = viewModelScope.launch(Dispatchers.IO) {
         try {
 
             val tempuserslist: MutableList<UserImage> = mutableListOf<UserImage>()
@@ -97,12 +95,23 @@ class SettingScreenViewModel @Inject constructor(
                         val bitmap = BitmapFactory.decodeFile(file.absolutePath, options)
                         val name = file.nameWithoutExtension
 
-                        tempuserslist.add(UserImage(bitmap = bitmap, name = name))
+                        authUseCases.findMessageToFirebase(name = name).let { mydbuser ->
+                            if (mydbuser != null) {
+                                tempuserslist.add(
+                                    UserImage(
+                                        bitmap = bitmap,
+                                        fileabsolutePath = file.absolutePath,
+                                        userid = mydbuser.id,
+                                        name = mydbuser.name
+                                    )
+                                )
+                            }
+                        }
                     }
                 }
 
                 _uiState.update { it.copy(usersimageslist = tempuserslist) }
-            }else{
+            } else {
                 PrintLogs.printInfo("fileList is null")
             }
 
@@ -129,7 +138,7 @@ class SettingScreenViewModel @Inject constructor(
                 if (!exists()) mkdirs()
             }
             val file = File(directory, fileName + ".jpg")
-              // Access file.absolutePath to save in Room or reload later
+            // Access file.absolutePath to save in Room or reload later
             file.delete()
             setToast("Image deleted successfully")
         } catch (e: Exception) {
@@ -139,14 +148,18 @@ class SettingScreenViewModel @Inject constructor(
     }
 
 }
+
 data class SettingUiState(
 
-    val dbuserslist:  List<User> = emptyList(),
-    val usersimageslist:  List<UserImage> = emptyList(),
+    val dbuserslist: List<User> = emptyList(),
+    val usersimageslist: List<UserImage> = emptyList(),
     val toastMessage: String = "",
     val isLoading: Boolean = false,
 )
+
 data class UserImage(
     val bitmap: Bitmap? = null,
     val name: String = "",
+    val fileabsolutePath: String = "",
+    val userid: Int = 0
 )
